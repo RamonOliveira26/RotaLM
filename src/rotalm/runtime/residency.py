@@ -84,6 +84,13 @@ class Residency:
             self.initial_bytes = d.store.stats.logical_bytes - before
         self.owner = pool
 
+    @contextmanager
+    def consume(self, pool: Pool, key: Key) -> Iterator[None]:
+        yield
+
+    def close(self) -> None:
+        self.owner = None
+
     def release(self, pool: Pool, key: Key) -> None:
         if self.mode in ("fixed", "none") and key not in pool.pinned:
             pool.discard(key)
@@ -104,8 +111,8 @@ class Residency:
                 )
 
         before = state()
-        reads = d.store.stats.logical_bytes
-        copies = pool.copies
+        reads = d.reads.get(layer, 0)
+        copies = d.transfers.get(layer, 0)
         keys = [d.spec(layer, j)[0] for j in requested]
         guard = set()
         with pool.lock:
@@ -134,7 +141,7 @@ class Residency:
                 tuple(j for j in requested if j in before),
                 tuple(j for j in requested if j not in before),
                 state(),
-                pool.copies - copies,
-                d.store.stats.logical_bytes - reads,
+                d.transfers.get(layer, 0) - copies,
+                d.reads.get(layer, 0) - reads,
             )
         )

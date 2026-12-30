@@ -149,6 +149,7 @@ class Paged(Native):
 
     def close(self) -> None:
         super().close()
+        self.dispatch.control.close()
         self.store.close()
         self.pool.pinned.clear()
         for key in list(self.pool.entries):

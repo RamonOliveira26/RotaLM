@@ -1,0 +1,7 @@
+# Antecipação CPU
+
+Use `control = Prefetch(width=1, sync=False, capacity=4)` com Paged e um Pool particionado por camadas. Após open, chame `control.attach(engine.model, texto, prever)`. A função prever recebe texto e índice da camada e devolve IDs em ordem de preferência. O aquecimento da primeira camada precede o primeiro forward. Antes das demais camadas, a camada anterior solicita a primeira previsão ou o histórico da passagem passada. O modo sync=True usa as mesmas faixas e executa a leitura no próprio fluxo.
+
+Configure uma thread de BLAS no ensaio. Há só um produtor de leitura. Cada projeção fica privada até o término da cópia, respeitando o orçamento da camada de destino. O produtor recebe no máximo width chaves por plano. Uma reserva preexistente é promovida quando a demanda chega. Cópias erradas pendentes são canceladas. Falha de previsão permite nova leitura sob demanda da chave exata. Após 30 s sem confirmação, interrompa e feche a execução antes de reutilizar seus recursos.
+
+O log discrimina início e fim da leitura, disponibilidade, primeiro e último uso e momento em que o descarte foi observado. Os vínculos com a vaga são fracos. wait_ns mede a espera na reconciliação, inclusive confirmação de cancelamento. overlap_ns calcula interseções com projeções do proprietário único. Não compare diretamente tempos de execução deste diagnóstico com inferência sem coleta. Feche o backend em finally.

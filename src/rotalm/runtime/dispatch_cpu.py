@@ -29,6 +29,8 @@ class Dispatcher:
         self.store = store
         self.pool = pool
         self.blocks: dict[tuple[int, int], dict[str, Block]] = {}
+        self.reads: dict[int, int] = {}
+        self.transfers: dict[int, int] = {}
         self.work: list[Work] = []
         revisions = set()
         for b in store.pack.blocks:
@@ -68,6 +70,11 @@ class Dispatcher:
                 words[1::2] = np.frombuffer(stage, dtype="<u2")
             else:
                 raise DomainError("ADAPTER")
+
+        self.reads[key.layer] = self.reads.get(key.layer, 0) + sum(
+            b.size for b in group.values()
+        )
+        self.transfers[key.layer] = self.transfers.get(key.layer, 0) + 1
 
     def project(self, key: Key, buf: memoryview, x: Any) -> Any:
         torch = import_module("torch")
@@ -120,7 +127,6 @@ class Dispatcher:
         with torch.inference_mode():
             flat = x.reshape(-1, x.shape[-1])
             result = torch.zeros_like(flat)
-            before = self.store.stats.logical_bytes
             groups, counts = torch.unique_consecutive(sorted_ids, return_counts=True)
             with self.control.batch(self, layer, requested):
                 self._apply(layer, flat, result, batch, gates, groups, counts)
@@ -130,7 +136,7 @@ class Dispatcher:
                     len(requested),
                     tuple(groups.tolist()),
                     result.numel() * result.element_size(),
-                    self.store.stats.logical_bytes - before,
+                    self.control.events[-1].read_bytes,
                 )
             )
             return result.view_as(x)
@@ -155,7 +161,8 @@ class Dispatcher:
                 self.loader(key, dst, scratch)
 
             with self.pool.acquire(key, size, load, staging=stage) as buffer:
-                projected = self.project(key, buffer, flat[indices])
+                with self.control.consume(self.pool, key):
+                    projected = self.project(key, buffer, flat[indices])
                 result.index_add_(0, indices, projected * gates[start:stop, None])
             self.control.release(self.pool, key)
             start = stop
