@@ -65,11 +65,18 @@ def main(argv: Sequence[str] | None = None) -> int:
     studies = bench.add_subparsers(dest="study", required=True)
     plan = studies.add_parser("plan", help="Prévia do protocolo")
     plan.add_argument("--config", required=True)
+    run = studies.add_parser("run", help="Executar ou retomar por ID")
+    run.add_argument("--config", required=True)
+    run.add_argument("--resume")
     args = parser.parse_args(argv)
     if args.command == "bench":
         from pathlib import Path
         from rotalm.bench.protocol import preview as preview_plan
 
+        if args.study == "run":
+            from rotalm.bench.runner import command as run_study
+
+            return run_study(Path(args.config), args.resume)
         return preview_plan(Path(args.config))
     if args.command in ("demo", "replay", "inspect", "import-trace"):
         from .replay import replay
