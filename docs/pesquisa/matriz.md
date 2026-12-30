@@ -13,4 +13,4 @@
 | R09 | Serviço local e contratos públicos | 072 | Cancelar via API e consultar tentativa | Windows · RLM-072 (loopback com worker e reinício) |
 | R10 | Interface em português | 080 | Comparar rotas e inspecionar custos no navegador | Windows · RLM-080 (Chrome e simulação offline) |
 | R11 | Campanha e documentação científica | 088 | Auditar pares e resultados negativos | Windows · RLM-088 (96 observações sintéticas, 24 linhas recalculadas) |
-| R12 | Distribuição e lançamento local | 096 | Instalar, verificar e restaurar pacote | pendente |
+| R12 | Distribuição e lançamento local | 096 | Instalar, verificar e restaurar pacote | Windows x64 · [RLM-096](../operacao/lancamento.md), demonstração offline |
