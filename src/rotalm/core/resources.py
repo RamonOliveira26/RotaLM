@@ -69,6 +69,9 @@ def builtin(db: Catalog) -> list[Resource]:
             state=state(data.is_file() and data.stat().st_size == e1.SIZE),
             compatible=["lru"],
         ),
+        Resource(
+            id="least-stale-adapted", kind="policies", compatible=["global-replay"]
+        ),
         Resource(id="native", kind="policies", compatible=["mini", "granite-cpu"]),
         Resource(
             id="lru",

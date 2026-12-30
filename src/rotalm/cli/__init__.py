@@ -106,7 +106,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     review.add_argument("task")
     review.add_argument("responses")
     review.add_argument("--public", action="store_true", required=True)
+    literature = commands.add_parser("literature")
+    literature.add_argument("--run")
+    literature.add_argument("--slots", nargs="+", type=int, default=[2, 3])
     args = parser.parse_args(argv)
+    if args.command == "literature":
+        from rotalm.policy.least_stale import command as literature_command
+
+        return literature_command(args)
     if args.command == "review-create":
         from rotalm.reports.review import command as create_review
 
