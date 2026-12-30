@@ -719,7 +719,7 @@ wheels = [
 
 [[package]]
 name = "rotalm"
-version = "0.1.0.dev0"
+version = "0.1.0rc1"
 source = { editable = "." }
 dependencies = [
     { name = "fastapi", marker = "(platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-6-rotalm-cpu' and extra == 'extra-6-rotalm-cuda') or (sys_platform == 'linux' and extra == 'extra-6-rotalm-cpu' and extra == 'extra-6-rotalm-cuda') or (sys_platform == 'win32' and extra == 'extra-6-rotalm-cpu' and extra == 'extra-6-rotalm-cuda')" },
