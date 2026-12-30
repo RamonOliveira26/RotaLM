@@ -9,7 +9,7 @@
 | R05 | Armazenamento e memória de pesos | 040 | Limitar bytes físicos sem desvio de logits | Windows · RLM-039 e 040 (miniatura CPU) |
 | R06 | Antecipação e aceleração física | 048 | Recuperar pré-carga errada e medir desperdício | Windows · RLM-043, 046–048 (miniatura CPU) |
 | R07 | Seleção efetiva de matrizes | 056 | Contar pares suprimidos e verificar τ igual a um | Windows · RLM-052 e 056 (miniatura CPU) |
-| R08 | Medição e desenho experimental | 064 | Recalcular efeito pareado com incerteza | pendente |
+| R08 | Medição e desenho experimental | 064 | Recalcular efeito pareado com incerteza | Windows · RLM-062–064 (simulação) |
 | R09 | Serviço local e contratos públicos | 072 | Cancelar via API e consultar tentativa | pendente |
 | R10 | Interface em português | 080 | Comparar rotas e inspecionar custos no navegador | pendente |
 | R11 | Campanha e documentação científica | 088 | Auditar pares e resultados negativos | pendente |

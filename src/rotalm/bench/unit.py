@@ -33,9 +33,14 @@ def simulation(
             if engine.reserve(0, candidate):
                 engine.complete(0, candidate)
                 predictions += 1
+    details = []
     samples = []
     for i, group in enumerate(groups):
         samples.append(engine.step(0, group))
+        if study.detailed:
+            from dataclasses import asdict
+
+            details.append(asdict(samples[-1]))
         timeline.mark("emitted", token=i)
     timeline.mark("finished")
     return dict(
@@ -46,7 +51,7 @@ def simulation(
         transfers=simulated(samples),
         predicted=predictions,
         hits=sum(len(r.hits) for r in samples),
-        events=[r.after for r in samples] if study.detailed else None,
+        events=details if study.detailed else None,
     )
 
 
