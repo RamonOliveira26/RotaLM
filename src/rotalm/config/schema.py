@@ -18,7 +18,9 @@ class Settings(BaseModel):
         "synthetic"
     )
     mode: Literal["simulation", "instrumented", "timed"] = "simulation"
-    policy: Literal["native", "lru", "contextual", "selection"] = "lru"
+    policy: Literal[
+        "native", "lru", "lfu", "fifo", "random", "none", "contextual", "selection"
+    ] = "lru"
     seed: int = Field(default=42, ge=0, lt=2**63)
     layers: PositiveInt = 1
     experts: PositiveInt = 4

@@ -4,6 +4,9 @@ from collections import Counter, deque
 from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass, field
 from typing import Any
+from random import Random
+from rotalm.policy.eviction import Eviction, victim
+from rotalm.core.identity import derive
 
 
 @dataclass(frozen=True)
@@ -45,6 +48,8 @@ class Decision:
     loads: tuple[Load, ...]
     used_bytes: int
     prediction: tuple[int, ...]
+    waiting: tuple[int, ...]
+    used_slots: int
 
 
 @dataclass
@@ -64,9 +69,16 @@ class Replay:
         self,
         budget: Budget,
         *,
+        policy: Eviction = "lru",
+        seed: int = 42,
         size: Callable[[int, int], int] = lambda l_idx, e: 64,
         predict: Callable[[Prefix], tuple[int, ...]] = lambda prefix: (),
     ) -> None:
+        if policy not in ("lru", "lfu", "fifo", "random", "none"):
+            raise ValueError("Política desconhecida")
+        self.policy = policy
+        self.seed = seed
+        self.random = Random(seed)
         self.budget = budget
         self.size = size
         self.predict = predict
@@ -83,7 +95,8 @@ class Replay:
         state = self.layers.setdefault(layer, Layer())
         size = self.size(layer, expert)
         if (
-            size <= 0
+            self.policy == "none"
+            or size <= 0
             or expert in state.ready
             or expert in state.reserved
             or not self._fits(state, size)
@@ -116,9 +129,18 @@ class Replay:
         evicted = []
         loads = []
         pending = set(state.reserved)
-        # Mantenha os acertos do grupo disponíveis até a contabilização simultânea.
-        for i in hits:
-            state.ready.pop(i)
+        # A consulta terminou. Agora aplique a ordem de recência a uma cópia transacional.
+        previous = state
+        state = Layer(
+            previous.ready.copy(),
+            previous.reserved.copy(),
+            previous.protected,
+            previous.history,
+            previous.accesses.copy(),
+        )
+        if self.policy in ("lru", "lfu"):
+            for i in hits:
+                state.ready.pop(i)
         for i in group:
             size = sizes[i]
             state.accesses[i] += 1
@@ -136,17 +158,17 @@ class Replay:
                         size,
                     )
                 )
-            if oversized:
+            if oversized or self.policy == "none" or i in state.ready:
                 continue
             while not self._fits(state, size):
-                victim = next(
-                    (v for v in state.ready if v not in state.protected), None
-                )
-                if victim is None:
+                choices = [v for v in state.ready if v not in state.protected]
+                if not choices:
                     raise ValueError("Memória reservada ou protegida")
-                evicted.append(victim)
-                del state.ready[victim]
+                removed = victim(self.policy, choices, state.accesses, self.random)
+                evicted.append(removed)
+                del state.ready[removed]
             state.ready[i] = size
+        self.layers[layer] = state
         state.history.append(group)
         self.tick += 1
         return Decision(
@@ -159,6 +181,8 @@ class Replay:
             tuple(loads),
             state.usage(),
             prediction,
+            tuple(i for i in group if i in pending),
+            len(state.ready) + len(state.reserved),
         )
 
     def run(self, rows: Iterable[dict[str, Any]]) -> Iterator[Decision]:
@@ -167,4 +191,5 @@ class Replay:
             if self.request != key:
                 self.layers.clear()
                 self.request = key
+                self.random.seed(derive(self.seed, key[1]))
             yield self.step(row["layer"], tuple(row["experts"]))
