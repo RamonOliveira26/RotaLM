@@ -7,7 +7,14 @@ name = "rotalm"
 version = "0.1.0.dev0"
 description = "Experimentos locais de roteamento de especialistas MoE"
 requires-python = ">=3.12,<3.13"
-dependencies = ["numpy==2.2.6", "pyarrow==20.0.0", "pydantic==2.11.7", "psutil==7.0.0"]
+dependencies = [
+    "numpy==2.2.6",
+    "pyarrow==20.0.0",
+    "pydantic==2.11.7",
+    "psutil==7.0.0",
+    "fastapi==0.170.7",
+    "uvicorn==0.58.0",
+]
 
 [project.scripts]
 rotalm = "rotalm.cli:main"
@@ -17,7 +24,10 @@ inference = ["transformers==4.53.3", "safetensors==0.5.3"]
 cpu = ["rotalm[inference]", "torch==2.8.0"]
 cuda = ["rotalm[inference]", "torch==2.8.0"]
 reports = ["jinja2==3.1.6"]
-test = ["pytest==8.4.1"]
+test = [
+    "httpx==0.29.0",
+    "pytest==8.4.1",
+]
 dev = ["rotalm[test]", "ruff==0.12.7", "mypy==1.17.1", "types-psutil==7.0.0.20250601"]
 
 [tool.uv]

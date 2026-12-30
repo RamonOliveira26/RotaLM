@@ -68,7 +68,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     run = studies.add_parser("run", help="Executar ou retomar por ID")
     run.add_argument("--config", required=True)
     run.add_argument("--resume")
+    local = commands.add_parser("serve", help="Servidor privado local")
+    local.add_argument("--host", default="127.0.0.1", choices=["127.0.0.1"])
+    local.add_argument("--port", type=int, default=8765)
+    local.add_argument("--open", action="store_true")
     args = parser.parse_args(argv)
+    if args.command == "serve":
+        from rotalm.api.app import serve
+
+        return serve(args.host, args.port, args.open)
     if args.command == "bench":
         from pathlib import Path
         from rotalm.bench.protocol import preview as preview_plan
