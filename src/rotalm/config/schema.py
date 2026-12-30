@@ -18,9 +18,9 @@ class Settings(BaseModel):
         "synthetic"
     )
     mode: Literal["simulation", "instrumented", "timed"] = "simulation"
-    policy: Literal[
-        "native", "lru", "lfu", "fifo", "random", "none", "contextual", "selection"
-    ] = "lru"
+    policy: Literal["native", "lru", "lfu", "fifo", "random", "none", "contextual"] = (
+        "lru"
+    )
     seed: int = Field(default=42, ge=0, lt=2**63)
     layers: PositiveInt = 1
     experts: PositiveInt = 4
@@ -32,7 +32,25 @@ class Settings(BaseModel):
     max_new_tokens: PositiveInt = 16
     sampling: Literal["greedy", "sample"] = "greedy"
     temperature: float = Field(default=1.0, gt=0)
+    execution: Literal["full", "mass", "conditional"] = "full"
     experimental: bool = False
+
+    @model_validator(mode="before")
+    @classmethod
+    def migrate(cls, value: object) -> object:
+        if (
+            isinstance(value, dict)
+            and value.get("policy") == "selection"
+            and "execution" not in value
+        ):
+            return {
+                "mode": "instrumented",
+                **value,
+                "policy": "lru",
+                "execution": "mass",
+            }
+        return value
+
     k_min: PositiveInt = 1
     tau: float = Field(default=1.0, gt=0, le=1)
     repetitions: PositiveInt = 1
@@ -57,15 +75,22 @@ class Settings(BaseModel):
             and self.budget_bytes < self.expert_bytes
         ):
             raise ValueError("Nenhum especialista cabe no orçamento")
-        if self.experimental != (self.policy == "selection") or (
+        if self.experimental != (self.execution != "full") or (
             not self.experimental and self.tau != 1
         ):
             raise ValueError("Seleção requer adesão experimental")
+        if self.experimental and (
+            self.policy not in ("lru", "contextual")
+            or self.mode == "simulation"
+            or self.device != "cpu"
+            or self.precision != "fp32"
+        ):
+            raise ValueError("Seleção exige despacho paginado CPU FP32")
         if self.source in ("public_trace", "local_trace") and self.mode != "simulation":
             raise ValueError("Traço só admite simulação")
         if self.source == "live_model" and self.mode == "simulation":
             raise ValueError("Modelo ativo exige medição")
-        if self.paired_with == self.policy:
+        if self.paired_with == self.policy and not self.experimental:
             raise ValueError("Par sem contraste")
         return self
 
