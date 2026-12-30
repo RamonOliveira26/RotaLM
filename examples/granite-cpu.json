@@ -1,0 +1,1 @@
+{"schema_version":1,"source":"live_model","mode":"instrumented","policy":"native","device":"cpu","precision":"fp32","layers":24,"experts":32,"top_k":8,"capacity":null}
