@@ -7,3 +7,9 @@ Para testes, use `npm --prefix web test` com Chrome no Windows ou Chromium do Pl
 ## Primeira execução
 
 Escolha Testar demonstração e confira 3 acertos em 8 pedidos. Em Recursos, importe examples/public/manual.jsonl com uma camada e quatro especialistas ou prepare o E1 para replay. A interface recebe um único pedido JSONL pequeno e preserva posições, camadas, especialistas e pesos. Para bases maiores use `rotalm import-trace ARQUIVO --layers 1 --experts 4` ajustando dimensões. Para o Granite registre uma pasta com a CLI ou confirme o preparo pela rede. Arquivos presentes ainda precisam de verificação. Interrompa um preparo por Cancelar. Em caso de falha confira o espaço e a origem e repita o preparo.
+
+## Laboratório
+
+Selecione Granite com o perfil CPU disponível e use E-mail ou Python. Conte tokens antes de gerar para conferir o limite de 512 com a saída reservada. A miniatura usa quatro IDs fixos. Para comparar residência, escolha LRU ou Contextual e mantenha as mesmas vagas. Ambas preparam calibração antes de carregar o motor paginado. O tempo do motor inclui esse preparo e exclui fila. O contador de leituras registra bytes lógicos do armazenamento. A seleção por massa só está disponível na miniatura após consentimento por execução e pode mudar a resposta.
+
+A aba pode guardar voluntariamente entrada e resposta no sessionStorage do navegador. Limpar apaga a cópia da execução em exibição. Por padrão a API guarda só metadados, rotas e IDs de exemplos públicos. A transmissão pode recuperar fragmentos até o limite do buffer. Uma tentativa por ID com entrada particular requer a cópia local. Nunca interprete a saída como HTML ou código.

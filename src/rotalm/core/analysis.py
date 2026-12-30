@@ -44,6 +44,8 @@ METRICS = (
     "failures",
     "quality",
     "executed_pairs",
+    "engine_ttft_ns",
+    "decision_ns",
 )
 ROUTE_FIELDS = (
     "phase",
@@ -64,6 +66,8 @@ ROUTE_FIELDS = (
     "transfers",
     "prediction",
     "shared",
+    "effective_weights",
+    "omitted",
 )
 
 

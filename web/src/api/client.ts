@@ -6,6 +6,7 @@ export type Confirmation = { "key": string, "sha256": string, "study": Study }
 export type Created = { "location": string, "run_id": string }
 export type Export = { "parameters"?: boolean, "run_id": string }
 export type Key = { "key": string }
+export type LabRequest = { "capacity"?: number | null, "consent"?: boolean, "example"?: string | null, "key": string, "max_new_tokens"?: number, "policy"?: "native" | "lru" | "contextual", "resource"?: "mini" | "granite-cpu", "tau"?: number, "text"?: string | null, "trace"?: boolean }
 export type Pair = { "exploratory"?: boolean, "left": string, "right": string }
 export type Pairing = { "code": string }
 export type Policy = { "capacity": number, "policy": "lru" | "fifo" | "lfu" | "none" | "random", "schema_version": 1 }
@@ -19,6 +20,7 @@ export type Status = { "created": string, "op": string | null, "previous": strin
 export type Study = { "cache"?: Array<"cold" | "warm">, "cases"?: Array<string>, "detailed"?: boolean, "disk_limit_bytes"?: number, "duration_limit_s"?: number, "families"?: Array<string>, "gain_pct"?: number, "index_id"?: string, "max_exclusions"?: number, "memory_limit_bytes"?: number, "prior_bytes"?: number | null, "prior_time_ms"?: number | null, "profile_id"?: string, "quality_margin"?: number, "reserved"?: Array<string>, "runs_limit"?: number, "settings": Settings, "stage"?: "pilot" | "validation" | "confirmation", "threads"?: number, "timeout_s"?: number, "training"?: Array<string>, "validation"?: Array<string> }
 export type Submission = { "capacity"?: number | null, "example"?: string | null, "key": string, "max_new_tokens"?: number, "policy"?: string, "resource"?: "manual" | "sage-e1" | "mini" | "granite-cpu", "text"?: string | null, "trace"?: boolean }
 export type Summary = { "metrics": Record<string, number | number | null>, "missing": Record<string, string>, "parameters": Record<string, unknown>, "routes": number, "run_id": string, "schema_version"?: 1, "status"?: "succeeded" }
+export type TextRequest = { "output": number, "text": string }
 export type Upload = { "experts": number, "layers": number, "rows": Array<Record<string, unknown>> }
 export type rotalm__core__analysis__Page = { "demands": number, "hits": number | null, "items": Array<Record<string, unknown>>, "next": number | null, "total": number }
 export type rotalm__core__resources__Page = { "items": Array<Resource>, "next": string | null }
@@ -58,10 +60,12 @@ export const api = {
   capabilities() { return request<Capabilities>("GET", `/api/v1/capabilities`, undefined) },
   comparison(body: Pair) { return request<Comparison>("POST", `/api/v1/comparisons`, body) },
   list_datasets(query: { after?: string, limit?: number } = {}) { return request<rotalm__core__resources__Page>("GET", `/api/v1/datasets`, undefined, query) },
+  examples() { return request<Record<string, string>>("GET", `/api/v1/examples`, undefined) },
   prepare_export(body: Export) { return request<Record<string, string>>("POST", `/api/v1/exports`, body) },
   health() { return request<Record<string, number>>("GET", `/api/v1/health`, undefined) },
   import_rows(body: Upload) { return request<Record<string, string>>("POST", `/api/v1/imports`, body) },
   list_indices(query: { after?: string, limit?: number } = {}) { return request<rotalm__core__resources__Page>("GET", `/api/v1/indices`, undefined, query) },
+  lab(body: LabRequest) { return request<Created>("POST", `/api/v1/lab`, body) },
   list_models(query: { after?: string, limit?: number } = {}) { return request<rotalm__core__resources__Page>("GET", `/api/v1/models`, undefined, query) },
   list_policies(query: { after?: string, limit?: number } = {}) { return request<rotalm__core__resources__Page>("GET", `/api/v1/policies`, undefined, query) },
   register(body: Policy) { return request<Resource>("POST", `/api/v1/policies`, body) },
@@ -77,4 +81,5 @@ export const api = {
   route_page(run: string, query: { layer?: number | null, start?: number, stop?: number, phase?: "decode" | "prefill" | null, offset?: number, limit?: number } = {}) { return request<rotalm__core__analysis__Page>("GET", `/api/v1/runs/${encodeURIComponent(run)}/routes`, undefined, query) },
   summary(run: string) { return request<Summary>("GET", `/api/v1/runs/${encodeURIComponent(run)}/summary`, undefined) },
   pair(body: Pairing) { return request<Session>("POST", `/api/v1/session`, body) },
+  count_tokens(body: TextRequest) { return request<Record<string, number>>("POST", `/api/v1/token-count`, body) },
 }

@@ -1,3 +1,7 @@
+from tempfile import TemporaryDirectory
+from time import monotonic_ns
+from itertools import batched
+from pathlib import Path
 from contextlib import nullcontext
 from dataclasses import asdict
 from importlib.metadata import version
@@ -26,6 +30,9 @@ class Generate:
     example: str | None = None
     truncate: bool = False
     trace: bool = False
+    policy: str = "native"
+    capacity: int | None = None
+    tau: float = 1.0
 
 
 def generate(
@@ -42,6 +49,11 @@ def generate(
     software: Callable[[str], str] = version,
 ) -> dict[str, Any]:
     synthetic = args.profile == "mini"
+    start = monotonic_ns()
+    instants: list[int] = []
+    paged = args.policy != "native"
+    staged: list[Route] = []
+    temp = TemporaryDirectory() if paged else None
     engine = factory(miniature=synthetic)
     decoder = None
     removed = 0
@@ -60,6 +72,10 @@ def generate(
     def sink(block: tuple[Route, ...]) -> None:
         nonlocal count
         check_cancel()
+        if paged:
+            staged.extend(block)
+            count += len(block)
+            return
         data = b"".join(canonical(asdict(row)) + b"\n" for row in block)
         artifacts.append(db.publish(run, data))
         count += len(block)
@@ -82,14 +98,28 @@ def generate(
                 raise DomainError("CONFIG")
             tokenizer = tokenizer_factory()
             encoding = encode(
-                tokenizer, value, output=args.max_new_tokens, truncate=args.truncate
+                tokenizer,
+                value,
+                output=args.max_new_tokens,
+                truncate=args.truncate,
+                context=512 if managed else 4096,
             )
             tokens = encoding.tokens
             removed = encoding.removed_chars
             decoder = Decoder(tokenizer)
-        request = GenerationRequest(tokens, args.max_new_tokens)
+        if temp:
+            from rotalm.core.lab import provision
+
+            engine = provision(args, Path(temp.name))
+        request = GenerationRequest(
+            tokens, args.max_new_tokens, dispatch=paged, selection=args.tau < 1
+        )
         check_cancel()
         engine.open()
+        if paged:
+            from rotalm.core.lab import attach
+
+            attach(engine, args)
         check_cancel()
         if not managed:
             db.transition(run, "running")
@@ -99,14 +129,13 @@ def generate(
         observer = observe(engine.model, sink) if tracing else nullcontext()
         with observer:
             for event in engine.stream(request):
-                from time import monotonic_ns
-
                 instant = monotonic_ns()
                 check_cancel()
                 reason = event.reason
                 if event.token is None:
                     raise KeyboardInterrupt()
                 ids.append(event.token)
+                instants.append(instant)
                 fragment = (
                     decoder.push(event.token, reason is not None)
                     if decoder
@@ -123,12 +152,32 @@ def generate(
             raise DomainError("INTEGRITY")
         if not managed:
             db.transition(run, "finalizing")
+        details: dict[str, Any] = {}
+        if paged:
+            from rotalm.core.lab import enrich
+
+            observed, details = enrich(engine, staged)
+            for part in batched(observed, 128):
+                check_cancel()
+                artifacts.append(
+                    db.publish(run, b"".join(canonical(r) + b"\n" for r in part))
+                )
         report = {
+            **details,
+            "capacity": args.capacity,
+            "tau": args.tau,
+            "execution": "mass" if args.tau < 1 else "full",
+            "phase": "prefill+decode",
+            "engine_ttft_ns": instants[0] - start if instants else None,
+            "latency_ns": monotonic_ns() - start,
+            "tpot_ns": (instants[-1] - instants[0]) / (len(instants) - 1)
+            if len(instants) > 1
+            else None,
             "schema_version": 1,
             "run_id": run,
             "profile": args.profile,
             "source": "synthetic" if synthetic else "live_model",
-            "policy": "native",
+            "policy": args.policy,
             "mode": "instrumented",
             "revision": engine.spec.revision if engine.spec else None,
             "software": {
@@ -181,3 +230,5 @@ def generate(
         raise error from None
     finally:
         engine.close()
+        if temp:
+            temp.cleanup()

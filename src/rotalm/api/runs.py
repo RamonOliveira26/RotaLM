@@ -29,6 +29,19 @@ class Submission(Key):
     trace: bool = True
 
 
+class LabRequest(Submission):
+    resource: Literal["mini", "granite-cpu"] = "mini"
+    policy: Literal["native", "lru", "contextual"] = "native"
+    tau: float = Field(default=1, gt=0, le=1)
+    consent: bool = False
+
+
+class TextRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    text: str = Field(min_length=1, max_length=65536)
+    output: int = Field(ge=1, le=256)
+
+
 class Confirmation(Key):
     study: Study
     sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
@@ -95,6 +108,26 @@ def mount(app: FastAPI, prefix: str) -> None:
         response.headers["Location"] = location
         return Created(run_id=run, location=location)
 
+    @app.get(prefix + "/examples")
+    def examples() -> dict[str, str]:
+        return EXAMPLES
+
+    @app.post(prefix + "/token-count")
+    def count_tokens(request: TextRequest) -> dict[str, int]:
+        from rotalm.model.tokenize import encode, local_tokenizer
+
+        data = encode(
+            local_tokenizer(), request.text, context=512, output=request.output
+        )
+        return {
+            "count": len(data.tokens),
+            "remaining": 512 - request.output - len(data.tokens),
+        }
+
+    @app.post(prefix + "/lab", status_code=202)
+    def lab(body: LabRequest, response: Response) -> Created:
+        return submit(body, response)
+
     @app.post(path, status_code=202)
     def submit(body: Submission, response: Response) -> Created:
         rid = body.resource
@@ -139,7 +172,16 @@ def mount(app: FastAPI, prefix: str) -> None:
                     config=policy.id if custom else None,
                 ),
             )
-        if body.capacity or policy.id != "native":
+        tau = body.tau if isinstance(body, LabRequest) else 1.0
+        if policy.id == "native":
+            if body.capacity or tau != 1:
+                raise DomainError("CONFIG")
+        elif (
+            not isinstance(body, LabRequest)
+            or not body.capacity
+            or body.capacity > (4 if rid == "mini" else 32)
+            or (tau < 1 and (rid != "mini" or not body.consent))
+        ):
             raise DomainError("CONFIG")
         if rid == "mini":
             if (
@@ -168,6 +210,9 @@ def mount(app: FastAPI, prefix: str) -> None:
             max_new_tokens=body.max_new_tokens,
             example=body.example,
             trace=body.trace,
+            policy=policy.id,
+            capacity=body.capacity,
+            tau=tau,
         )
         with queue.lock:
             run = queue.submit(
@@ -222,6 +267,8 @@ def mount(app: FastAPI, prefix: str) -> None:
                 raise DomainError("RESOURCE")
             op, raw, config = row
         args = json.loads(raw)
+        if args.get("tau", 1) < 1:
+            raise DomainError("CONFIG")
         if (
             op in ("trace", "generate")
             and args["profile"] != "mini"

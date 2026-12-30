@@ -44,12 +44,12 @@ def builtin(db: Catalog) -> list[Resource]:
         return "installed" if found else "missing"
 
     return [
-        Resource(id="mini", kind="models", compatible=["native", "lru"]),
+        Resource(id="mini", kind="models", compatible=["native", "lru", "contextual"]),
         Resource(
             id="granite-cpu",
             kind="models",
             revision=registry.REVISION,
-            compatible=["native", "lru"],
+            compatible=["native", "lru", "contextual"],
             size=sum(v[0] for v in registry.FILES.values()),
             state=state(
                 (model / "manifest.json").is_file()
@@ -79,7 +79,11 @@ def builtin(db: Catalog) -> list[Resource]:
             Resource(id=p, kind="policies", compatible=["manual"])
             for p in ("fifo", "lfu", "random", "none")
         ),
-        Resource(id="contextual", kind="policies", compatible=["calibration"]),
+        Resource(
+            id="contextual",
+            kind="policies",
+            compatible=["calibration", "mini", "granite-cpu"],
+        ),
         *(
             Resource(id=p, kind="indices", compatible=["contextual"])
             for p in ("exact", "inverted")

@@ -1,3 +1,4 @@
+import { Lab } from "./features/lab/Lab";
 import { Setup } from "./features/setup/Setup";
 import { Component, useEffect, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
@@ -302,6 +303,8 @@ function Screen({ caps }: { caps: Capabilities }) {
           <Boundary key={url}>
             {!current ? (
               <Notice title="Confira o endereço ou volte ao início." />
+            ) : key === "laboratorio" ? (
+              <Lab caps={caps} mode={changeMode} />
             ) : key === "inicio" || key === "recursos" ? (
               <Setup
                 home={key === "inicio"}
@@ -311,11 +314,7 @@ function Screen({ caps }: { caps: Capabilities }) {
               />
             ) : (
               <section className="panel">
-                <h2>
-                  {key === "laboratorio"
-                    ? "Preparar a geração"
-                    : "Nenhuma execução selecionada"}
-                </h2>
+                <h2>Nenhuma execução selecionada</h2>
                 <p>
                   Confira os recursos disponíveis antes de escolher um modelo ou
                   uma simulação.
