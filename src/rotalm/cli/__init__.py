@@ -30,7 +30,27 @@ def main(argv: Sequence[str] | None = None) -> int:
     tokens.add_argument("--example", required=True, choices=sorted(EXAMPLES))
     tokens.add_argument("--max-new-tokens", type=int, default=16)
     tokens.add_argument("--truncate", action="store_true")
+    for name in ("generate", "trace"):
+        gen = commands.add_parser(
+            name,
+            help="Geração local"
+            if name == "generate"
+            else "Geração com registro de rotas",
+        )
+        gen.add_argument("--profile", choices=["granite-cpu", "mini"], required=True)
+        gen.add_argument("--policy", choices=["native"], default="native")
+        gen.add_argument("--json", action="store_true")
+        gen.add_argument("--truncate", action="store_true")
+        gen.add_argument("--max-new-tokens", type=int, default=16)
+        inputs = gen.add_mutually_exclusive_group()
+        inputs.add_argument("--example", choices=sorted(EXAMPLES))
+        inputs.add_argument("--file")
+        inputs.add_argument("--stdin", action="store_true")
     args = parser.parse_args(argv)
+    if args.command in ("generate", "trace"):
+        from .generate import generate
+
+        return generate(args)
     if args.command == "tokenize":
         return preview(args.example, args.max_new_tokens, args.truncate)
     if args.command == "model":

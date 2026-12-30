@@ -7,6 +7,12 @@ from .identity import new_id
 
 # Mensagens estáticas. Nenhum valor da entrada atravessa esta fronteira.
 ERRORS = {
+    "MODEL": (
+        3,
+        "warning",
+        "Modelo incompleto.",
+        "Execute rotalm model prepare --profile granite-cpu.",
+    ),
     "ADAPTER": (
         4,
         "error",

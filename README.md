@@ -24,3 +24,18 @@ Rode `python scripts/check.py quick` para formato, lint, tipos e testes offline 
 Use `python -m rotalm doctor --json` para conferir o equipamento e consulte os [pressupostos da estimativa](docs/arquitetura/diagnostico.md).
 
 O [guia de preparação](docs/arquitetura/preparacao.md) descreve a instalação opcional dos pesos e a validação offline. Para manter o estado no checkout privado use `$env:ROTALM_STATE="$PWD\.local\state"` no PowerShell ou `export ROTALM_STATE="$PWD/.local/state"` em Bash.
+
+## Geração de referência
+
+Use `./scripts/bootstrap.ps1 cpu` ou `bash scripts/bootstrap.sh cpu` e ative .venv-cpu. Para uma demonstração sem downloads de pesos use os dois primeiros comandos. O perfil mini gera apenas IDs sintéticos. Os demais comandos exigem a preparação do Granite e memória suficiente. Em máquinas com RAM limitada consulte doctor novamente antes de carregar o modelo.
+
+```sh
+python -m rotalm generate --profile mini --max-new-tokens 3
+python -m rotalm trace --profile mini --max-new-tokens 3 --json
+python -m rotalm generate --profile granite-cpu --policy native --example email-pt
+python -m rotalm trace --profile granite-cpu --example python-pt --json
+```
+
+Para texto privado, use --stdin ou --file seguido do caminho de um arquivo UTF-8 em lugar de --example. A saída do terminal ou JSON inclui a resposta e pode ser sensível. Os artefatos persistidos contêm apenas metadados e, se trace foi solicitado, as rotas. Acesse o manifesto por `Catalog(state_root().parent).read(run_id, manifest)` com os IDs da saída JSON. Interrompa com Ctrl+C.
+
+Consulte a [referência nativa](docs/arquitetura/nativo.md), a [captura](docs/arquitetura/captura.md) e os [exemplos](docs/arquitetura/entradas.md).
