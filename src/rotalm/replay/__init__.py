@@ -1,0 +1,1 @@
+"""Reprodução causal de acessos."""
