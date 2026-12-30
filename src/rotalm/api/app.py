@@ -128,8 +128,12 @@ class Boundary:
                 delivered = True
                 return dict(type="http.request", body=bytes(body), more_body=False)
 
+            started = False
+
             async def secure(message: Any) -> None:
+                nonlocal started
                 if message["type"] == "http.response.start":
+                    started = True
                     message["headers"].extend(
                         [
                             (b"cache-control", b"no-store"),
@@ -143,7 +147,13 @@ class Boundary:
                     )
                 await send(message)
 
-            await self.app(scope, replay, secure)
+            try:
+                await self.app(scope, replay, secure)
+            except Exception:
+                # Nunca encaminhar exceção com entrada do usuário ao logger ASGI.
+                if started:
+                    raise RuntimeError("Fluxo interrompido") from None
+                await reject(500, "RESOURCE")(scope, replay, secure)
         finally:
             self.active -= 1
 
@@ -173,6 +183,8 @@ def create_app(
             if workers:
                 await asyncio.to_thread(supervisor.shutdown)
             queue.buffer.clear()
+            with queue.lock:
+                queue.private.clear()
 
     app = FastAPI(
         title="RotaLM",
