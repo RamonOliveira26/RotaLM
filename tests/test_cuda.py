@@ -67,8 +67,9 @@ def test_cuda(tmp_path):
         )
         try:
             backend.open()
+            backend.accel.measure()
             with torch.inference_mode():
-                for _ in range(3):
+                for _ in range(64):
                     actual = backend.model(
                         torch.tensor([INPUT], device="cuda"), use_cache=False
                     )
@@ -76,7 +77,10 @@ def test_cuda(tmp_path):
                         actual.logits.cpu(), expected, rtol=1e-5, atol=1e-6
                     )
             a = backend.accel
-            assert a.h2d >= 2304 and a.count_bytes == 3 * 2 * 4 * 8
+            report = a.report()
+            assert report["host"]["wall_ns"] > 0 and report["cuda:0"]["kernel_ns"] > 0
+            assert report["cuda:0"]["copy_ns"] > 0 and report["cuda:0"]["wait_ns"] >= 0
+            assert a.h2d >= 2304 and a.count_bytes == 64 * 2 * 4 * 8
             assert a.host_bytes == a.device_bytes == slots * 2304
             assert all(s.host.is_pinned() for s in a.slots)
         finally:

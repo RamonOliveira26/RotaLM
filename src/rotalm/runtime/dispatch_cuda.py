@@ -9,6 +9,7 @@ import psutil
 from rotalm.core.errors import DomainError
 from rotalm.model.paged_granite import Paged, inventory
 from rotalm.runtime.dispatch_cpu import Dispatcher
+from rotalm.runtime.device_events import Timeline
 from rotalm.runtime.pool import Key
 
 
@@ -73,6 +74,19 @@ class Accelerator:
         self.router_ns = 0
         self.decision_ns = 0
         self.hits = 0
+        self.timeline: Timeline | None = None
+
+    def measure(self) -> None:
+        if self.timeline:
+            raise DomainError("CONFIG")
+        self.timeline = Timeline(self.torch, self.device, self.copy)
+
+    def report(self) -> dict[str, dict[str, int]]:
+        if not self.timeline:
+            raise DomainError("CONFIG")
+        timing = self.timeline.finish()
+        self.timeline = None
+        return timing
 
     def fetch(self, layer: int, j: int) -> Slot:
         begin = now()
@@ -85,9 +99,14 @@ class Accelerator:
             slot.overwrite(self.copy)
             self.d.loader(key, memoryview(slot.host.numpy()).cast("B"), self.scratch)
             with self.torch.cuda.stream(self.copy):
+                if self.timeline:
+                    copy_start = self.timeline.mark(self.copy)
                 slot.device.copy_(slot.host, non_blocking=True)
-                slot.ready = self.torch.cuda.Event()
-                slot.ready.record(self.copy)
+                if self.timeline:
+                    slot.ready = self.timeline.end("copy", copy_start, self.copy)
+                else:
+                    slot.ready = self.torch.cuda.Event()
+                    slot.ready.record(self.copy)
                 slot.key = key
                 slot.used = None
                 self.h2d += size
@@ -108,7 +127,11 @@ class Accelerator:
             if not count:
                 continue
             slot = self.fetch(layer, j)
+            if self.timeline:
+                wait_start = self.timeline.mark(stream)
             slot.consume(stream)
+            if self.timeline:
+                compute_start = self.timeline.end("wait", wait_start, stream)
             inner, width = self.d.blocks[layer, j]["gate"].shape
             end = cursor + count
             ids = positions[cursor:end]
@@ -123,8 +146,11 @@ class Accelerator:
                 )
                 result.index_add_(0, ids, out * gates[cursor:end, None])
             finally:
-                slot.used = torch.cuda.Event()
-                slot.used.record(stream)
+                if self.timeline:
+                    slot.used = self.timeline.end("kernel", compute_start, stream)
+                else:
+                    slot.used = torch.cuda.Event()
+                    slot.used.record(stream)
             cursor = end
         if cursor != gates.numel():
             raise DomainError("INTEGRITY")
