@@ -96,7 +96,17 @@ def main(argv: Sequence[str] | None = None) -> int:
         "--format", choices=["html", "json", "md", "pdf"], default="html"
     )
     report.add_argument("--output")
+    bundle = commands.add_parser("export")
+    bundle.add_argument("id")
+    bundle.add_argument("--against")
+    bundle.add_argument("--output")
+    bundle.add_argument("--compact", action="store_true")
+    commands.add_parser("verify-bundle").add_argument("path")
     args = parser.parse_args(argv)
+    if args.command in ("export", "verify-bundle"):
+        from rotalm.reports.bundle import command as bundle_command
+
+        return bundle_command(args)
     if args.command == "report":
         from rotalm.reports.render import command as render_report
 
