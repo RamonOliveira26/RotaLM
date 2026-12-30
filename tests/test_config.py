@@ -49,7 +49,14 @@ def test_priority(tmp_path):
 
 
 def test_examples():
-    examples = {p.stem: resolve(p, env={}) for p in Path("examples").glob("*.json")}
+    from rotalm.policy.planner import table
+
+    examples = {}
+    for path in Path("examples").glob("*.json"):
+        if path.stem.startswith("costs-"):
+            assert table(path, path.stem.removeprefix("costs-"))
+        else:
+            examples[path.stem] = resolve(path, env={})
     assert examples["granite-cpu"].top_k == 8
     assert examples["pareado"].paired_with == "lru"
     assert examples["replay-mini"].expert_bytes == 64
