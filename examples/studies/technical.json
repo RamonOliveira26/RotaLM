@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "stage": "exploratory",
+  "engine": "numpy-f64-17",
+  "calibration": "9da3dc4bfea16d124886e15bd792e0d4265bb610763232a22c7601dc5c70536e",
+  "cases": [
+    "email-pt",
+    "python-pt"
+  ],
+  "reserved": [],
+  "reps": 3,
+  "length": 8,
+  "slots": 2,
+  "horizon": 1,
+  "k": 3,
+  "index": "inverted",
+  "mix": "cosine",
+  "tau": 0.5,
+  "conditional": {
+    "entropy": 0.98,
+    "gap": 0.05
+  },
+  "primary": "ttft_ns",
+  "gain_pct": 5,
+  "quality_margin_pp": 2,
+  "cache": [
+    "cold",
+    "warm"
+  ],
+  "exact": [
+    "lru",
+    "observe",
+    "contextual",
+    "scan"
+  ],
+  "selection": [
+    "lru",
+    "tau1",
+    "mass",
+    "conditional"
+  ],
+  "runs_limit": 120,
+  "seconds": 120,
+  "bytes": 16777216,
+  "stop": "first_failure",
+  "confirmatory": false
+}

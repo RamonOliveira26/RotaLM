@@ -1,0 +1,22 @@
+{
+  "settings": {
+    "source": "live_model",
+    "mode": "instrumented",
+    "policy": "contextual",
+    "paired_with": "lru",
+    "layers": 24,
+    "experts": 32,
+    "top_k": 8,
+    "capacity": 8,
+    "max_new_tokens": 8
+  },
+  "stage": "pilot",
+  "memory_limit_bytes": 8589934592,
+  "cache": [
+    "cold",
+    "warm"
+  ],
+  "runs_limit": 8,
+  "timeout_s": 900,
+  "duration_limit_s": 7200
+}
