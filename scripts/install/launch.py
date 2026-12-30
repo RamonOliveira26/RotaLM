@@ -39,7 +39,7 @@ def run(home: Path, args: list[str]) -> int:
             port = s.getsockname()[1]
         print("Encerre com Ctrl+C e aguarde o fechamento dos workers.", flush=True)
         args = ["serve", "--port", str(port)]
-    cmd = [str(py), "-I", "-m", "rotalm", *args]
+    cmd = [str(py), "-I", "-X", "utf8", "-m", "rotalm", *args]
     process = subprocess.Popen(cmd, env=env)
     while True:
         try:

@@ -2,6 +2,48 @@
 
 Experimento local de TCC sobre busca, residência e execução dos especialistas de um modelo de linguagem MoE. A pergunta é se o contexto disponível a tempo permite reduzir espera ou memória sem comprometer a resposta.
 
+## Demonstração rápida · 0.1.0rc1
+
+Com CPython 3.12 x64, abra um terminal **na pasta do kit da sua plataforma**. Para gerar o kit a partir do código, consulte [instalação](docs/operacao/instalacao.md). Os exemplos locais dispensam rede e pesos. O terminal deve permanecer aberto enquanto o serviço estiver em uso.
+
+### PowerShell
+
+```powershell
+$base = "$HOME/RotaLM"
+./install.ps1 $base offline
+python launch.py $base verify --profile offline
+python launch.py $base doctor --json
+python launch.py $base demo --offline
+python launch.py $base replay --config examples/replay-mini.json
+python launch.py $base bench plan --config examples/pareado.json
+python launch.py $base bench run --config examples/pareado.json
+python launch.py $base
+```
+
+### Bash
+
+```bash
+base="$HOME/RotaLM"
+bash install.sh "$base" offline
+python3.12 launch.py "$base" verify --profile offline
+python3.12 launch.py "$base" doctor --json
+python3.12 launch.py "$base" demo --offline
+python3.12 launch.py "$base" replay --config examples/replay-mini.json
+python3.12 launch.py "$base" bench plan --config examples/pareado.json
+python3.12 launch.py "$base" bench run --config examples/pareado.json
+python3.12 launch.py "$base"
+```
+
+No Windows com Git Bash, use o executável Python 3.12 disponível, por exemplo `python`, ou seu caminho absoluto em ROTALM_PYTHON. Abra o endereço 127.0.0.1 impresso, digite o código de uso único e use Ctrl+C para encerrar. A campanha do exemplo é uma simulação. Confira a tabela do replay antes de comparar estratégias.
+
+**Resultado esperado** com B=2 e LRU, 3 de 8 demandas já atendidas, 5 cargas lógicas, estado final [3, 0]. No traço histórico E1 o total e o modelo são outros. Nas novas medições sintéticas a busca contextual ficou mais lenta nas quatro condições testadas. Conservar a referência LRU. A eficácia com pesos completos permanece em aberto.
+
+Para abrir um resultado, substitua ID pela execução impressa em `python launch.py "$base" report ID --format html --output resultado.html`. Para localizar artefatos use `python launch.py "$base" inventory`. Revise o [guia de privacidade e limpeza](docs/operacao/privacidade.md) antes de descartá-los. Veja [atualização e restauração](docs/operacao/manutencao.md), [roteiro da banca e diagnóstico](docs/operacao/banca.md) e [matriz de testes](docs/operacao/matriz.md).
+
+### English summary
+
+RotaLM is a local academic tool for studying mixture-of-experts routing, cache residency and execution costs. Build a platform-specific offline kit, run the installer with CPython 3.12 x64 and try the manual replay above. Three hits out of eight are a correctness check. Real-model speed, output quality and GPU support still require independent validation. Keep model weights and private state outside the repository.
+
 ## Desenvolvimento
 
 Use Python 3.12 e uma pasta dedicada. O [inventário](docs/arquitetura/inventario.md) delimita os recursos. Consulte as [evidências por etapa](docs/execucao/) para distinguir implementação, testes sintéticos e medições de hardware. Não há selo de desempenho. Seleção aproximada exige adesão explícita e pode alterar a saída.
