@@ -22,7 +22,17 @@ def main(argv: Sequence[str] | None = None) -> int:
         action.add_argument("--profile", choices=["granite-cpu"], default="granite-cpu")
         if name == "prepare":
             action.add_argument("--local", help="Pasta local ou cache do modelo")
+    from rotalm.model.tokenize import EXAMPLES, preview
+
+    tokens = commands.add_parser(
+        "tokenize", help="Conferir tokens de um exemplo público"
+    )
+    tokens.add_argument("--example", required=True, choices=sorted(EXAMPLES))
+    tokens.add_argument("--max-new-tokens", type=int, default=16)
+    tokens.add_argument("--truncate", action="store_true")
     args = parser.parse_args(argv)
+    if args.command == "tokenize":
+        return preview(args.example, args.max_new_tokens, args.truncate)
     if args.command == "model":
         from rotalm.model.registry import command
 
