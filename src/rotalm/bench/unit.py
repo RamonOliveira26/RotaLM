@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 from typing import Any
 from time import perf_counter_ns
+from contextlib import nullcontext
 from rotalm.core.identity import fingerprint
 from rotalm.bench.protocol import Study
 from rotalm.bench.timing import Timing
@@ -135,6 +136,8 @@ def model(study: Study, case: str, arm: str, warm: int, seed: int) -> dict[str, 
                 )
             before = engine.store.stats.logical_bytes
             original = engine.dispatch
+            warmed_work = len(original.work)
+            warmed_log = len(control.log)
             if chosen:
                 signal = Encoder().encode(text)
                 engine.dispatch = SparseDispatcher(
@@ -155,12 +158,16 @@ def model(study: Study, case: str, arm: str, warm: int, seed: int) -> dict[str, 
             request = GenerationRequest(
                 ids, cfg.max_new_tokens, dispatch=True, selection=chosen
             )
-            with observe(engine.model, routes.extend):
+            with (
+                observe(engine.model, routes.extend)
+                if study.detailed or cfg.mode != "timed"
+                else nullcontext()
+            ):
                 for event in engine.stream(request):
                     output.append(event.token)
                     clock.mark("emitted", token=event.position)
             clock.mark("finished")
-            route_id = fingerprint([r.experts for r in routes])
+            route_id = fingerprint([r.experts for r in routes]) if routes else None
             return dict(
                 timing=clock.metrics(),
                 load_ns=load_ns,
@@ -168,6 +175,14 @@ def model(study: Study, case: str, arm: str, warm: int, seed: int) -> dict[str, 
                 routes=route_id,
                 ids=output,
                 read_bytes=engine.store.stats.logical_bytes - before,
+                decision_ns=sum(d.elapsed_ns for d in control.decisions),
+                waste_bytes=sum(
+                    t.size for t in control.log[warmed_log:] if t.first is None
+                ),
+                executed_pairs=sum(
+                    w.pairs
+                    for w in engine.dispatch.work[(warmed_work if not chosen else 0) :]
+                ),
                 events=[r.experts for r in routes] if study.detailed else None,
                 degraded=bool(getattr(engine.dispatch.control, "failed", 0)),
             )
