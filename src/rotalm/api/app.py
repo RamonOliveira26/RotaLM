@@ -218,6 +218,9 @@ def create_app(
     from rotalm.api.events import mount as mount_events
 
     mount_events(app, PREFIX, clock)
+    from rotalm.api.analysis import mount as mount_analysis
+
+    mount_analysis(app, PREFIX)
     return app
 
 

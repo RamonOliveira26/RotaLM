@@ -70,6 +70,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     run.add_argument("--resume")
     catalog = commands.add_parser("catalog", help="Recursos cadastrados e capacidades")
     catalog.add_argument("--register-e1", metavar="PARQUET")
+    compare = commands.add_parser("compare", help="Diferenças B menos A")
+    compare.add_argument("left")
+    compare.add_argument("right")
+    compare.add_argument("--exploratory", action="store_true")
+    cancel = commands.add_parser("cancel", help="Cancelar trabalho na fila local")
+    cancel.add_argument("id")
     local = commands.add_parser("serve", help="Servidor privado local")
     local.add_argument("--host", default="127.0.0.1", choices=["127.0.0.1"])
     local.add_argument("--port", type=int, default=8765)
@@ -79,6 +85,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         from rotalm.core.resources import command as catalog_command
 
         return catalog_command(args.register_e1)
+    if args.command in ("compare", "cancel"):
+        from .analysis import command as analyze
+
+        return analyze(args)
     if args.command == "serve":
         from rotalm.api.app import serve
 
