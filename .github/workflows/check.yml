@@ -37,6 +37,7 @@ jobs:
           py=.venv/bin/python
           if [[ "$RUNNER_OS" == Windows ]]; then py=.venv/Scripts/python.exe; fi
           "$py" scripts/client.py --check
+          "$py" scripts/soak.py .local/short.json
           "$py" scripts/check.py "${{ inputs.profile }}" --report .local/summary.json
       - uses: actions/upload-artifact@v4
         if: always()
