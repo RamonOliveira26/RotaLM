@@ -23,6 +23,20 @@ PREFIX = "/api/v1"
 LIMIT = 1024 * 1024
 
 
+class Session(BaseModel):
+    schema_version: int
+    expires_s: int
+
+
+class Capabilities(BaseModel):
+    schema_version: int
+    capabilities: dict[str, Any]
+    models: list[str]
+    policies: list[str]
+    revision: str
+    examples: list[str]
+
+
 class Pairing(BaseModel):
     model_config = ConfigDict(extra="forbid")
     code: str = Field(min_length=1, max_length=128, pattern=r"^[a-zA-Z0-9_-]+$")
@@ -156,7 +170,14 @@ def create_app(
                 await asyncio.to_thread(supervisor.shutdown)
             queue.buffer.clear()
 
-    app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
+    app = FastAPI(
+        title="RotaLM",
+        version="1.0.0",
+        docs_url=None,
+        redoc_url=None,
+        openapi_url=None,
+        lifespan=lifespan,
+    )
     app.state.db = db
     app.state.queue = queue
     app.state.services = Services(db, Local(True))
@@ -182,7 +203,7 @@ def create_app(
     async def health() -> dict[str, int]:
         return {"schema_version": 1}
 
-    @app.post(PREFIX + "/session")
+    @app.post(PREFIX + "/session", response_model=Session)
     async def pair(body: Pairing) -> JSONResponse:
         if (
             not app.state.code
@@ -204,7 +225,7 @@ def create_app(
         )
         return response
 
-    @app.get(PREFIX + "/capabilities")
+    @app.get(PREFIX + "/capabilities", response_model=Capabilities)
     def capabilities() -> dict[str, Any]:
         service: Services = app.state.services
         return service.resources()
