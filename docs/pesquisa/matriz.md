@@ -2,7 +2,7 @@
 
 | ID | Bloco | Etapa dona | Cenário de aceite | Evidência de integração |
 | --- | --- | --- | --- | --- |
-| R01 | Fundação e escopo | 008 | Diagnóstico em instalação limpa sem pesos | pendente |
+| R01 | Fundação e escopo | 008 | Diagnóstico em instalação limpa sem pesos | Windows · RLM-008 |
 | R02 | Inferência de referência | 016 | Gerar e capturar as rotas do controle Granite | pendente |
 | R03 | Reprodução do piloto | 024 | Reproduzir LRU manual e distinguir E1 público | pendente |
 | R04 | Busca e previsão contextual | 032 | Verificar prefixos invariantes e vizinhos contra varredura | pendente |

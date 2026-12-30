@@ -20,3 +20,5 @@ Ative o ambiente com `.venv\Scripts\Activate.ps1` ou `source .venv/bin/activate`
 ## Verificação
 
 Rode `python scripts/check.py quick` para formato, lint, tipos e testes offline ou `python scripts/check.py block` para incluir casos lentos. Use `python -m pytest -rs --with-model --with-cuda --with-ui --with-slow` com recursos adicionais disponíveis. CI manual pelo proprietário com resumo de estados retido por três dias.
+
+Use `python -m rotalm doctor --json` para conferir o equipamento e consulte os [pressupostos da estimativa](docs/arquitetura/diagnostico.md).

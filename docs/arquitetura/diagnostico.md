@@ -1,0 +1,5 @@
+# Interpretação de doctor
+
+Use `python -m rotalm doctor` ou acrescente `--json`. Os candidatos indicam apenas bibliotecas encontradas e memória disponível para residência. A validação do adaptador, carregamento, picos reais e desempenho ficam em aberto. O disco corresponde ao volume da pasta pessoal. A detecção de energia consulta arquivos energy_uj legíveis no Linux. Sem sensor a energia permanece desconhecida.
+
+Estimativa baseada na [configuração da IBM](https://huggingface.co/ibm-granite/granite-3.0-1b-a400m-instruct/blob/ffec3c35bdfd97a06f0b4cd5fcc92cd9b1584445/config.json) e contagem do [manifesto público](https://huggingface.co/api/models/ibm-granite/granite-3.0-1b-a400m-instruct/revision/ffec3c35bdfd97a06f0b4cd5fcc92cd9b1584445). Dos 1.334.628.352 parâmetros, alocamos 24 × 32 × 3 × 1024 × 512 aos especialistas e o restante aos pesos fixos. FP32 utiliza quatro bytes. KV ocupa camadas × 2 × lote × posições × cabeças KV × dimensão por cabeça × bytes. O exemplo dá 50.331.648 bytes. Ativações e reserva são hipóteses de planejamento. O carregamento pode exigir cópias adicionais.

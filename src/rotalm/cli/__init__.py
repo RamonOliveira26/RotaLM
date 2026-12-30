@@ -12,6 +12,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument(
         "--version", action="version", version=f"rotalm {version('rotalm')}"
     )
-    parser.parse_args(argv)
+    commands = parser.add_subparsers(dest="command")
+    check = commands.add_parser("doctor", help="Diagnóstico local sem pesos")
+    check.add_argument("--json", action="store_true")
+    args = parser.parse_args(argv)
+    if args.command == "doctor":
+        from .doctor import doctor
+
+        return doctor(args.json)
     parser.print_help()
     return 0
