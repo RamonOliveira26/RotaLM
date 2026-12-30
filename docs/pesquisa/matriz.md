@@ -7,7 +7,7 @@
 | R03 | Reprodução do piloto | 024 | Reproduzir LRU manual e distinguir E1 público | Windows · RLM-024 |
 | R04 | Busca e previsão contextual | 032 | Verificar prefixos invariantes e vizinhos contra varredura | Windows · RLM-032 |
 | R05 | Armazenamento e memória de pesos | 040 | Limitar bytes físicos sem desvio de logits | Windows · RLM-039 e 040 (miniatura CPU) |
-| R06 | Antecipação e aceleração física | 048 | Recuperar pré-carga errada e medir desperdício | pendente |
+| R06 | Antecipação e aceleração física | 048 | Recuperar pré-carga errada e medir desperdício | Windows · RLM-043, 046–048 (miniatura CPU) |
 | R07 | Seleção efetiva de matrizes | 056 | Contar pares suprimidos e verificar τ igual a um | pendente |
 | R08 | Medição e desenho experimental | 064 | Recalcular efeito pareado com incerteza | pendente |
 | R09 | Serviço local e contratos públicos | 072 | Cancelar via API e consultar tentativa | pendente |
