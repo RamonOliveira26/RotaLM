@@ -1,0 +1,1 @@
+{"schema_version":1,"source":"public_trace","layers":40,"experts":256,"top_k":8,"capacity":32,"policy":"lru"}

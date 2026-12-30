@@ -46,7 +46,26 @@ def main(argv: Sequence[str] | None = None) -> int:
         inputs.add_argument("--example", choices=sorted(EXAMPLES))
         inputs.add_argument("--file")
         inputs.add_argument("--stdin", action="store_true")
+    for name in ("demo", "replay", "inspect", "import-trace"):
+        sub = commands.add_parser(name)
+        sub.add_argument("--json", action="store_true")
+        if name == "demo":
+            sub.add_argument("--offline", action="store_true", required=True)
+        elif name == "inspect":
+            sub.add_argument("id")
+        elif name == "replay":
+            sub.add_argument("--config", required=True)
+            sub.add_argument("--check", action="store_true")
+        else:
+            sub.add_argument("path")
+            sub.add_argument("--layers", type=int, required=True)
+            sub.add_argument("--experts", type=int, required=True)
+            sub.add_argument("--unweighted", action="store_true")
     args = parser.parse_args(argv)
+    if args.command in ("demo", "replay", "inspect", "import-trace"):
+        from .replay import replay
+
+        return replay(args)
     if args.command in ("generate", "trace"):
         from .generate import generate
 

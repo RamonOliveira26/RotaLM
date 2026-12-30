@@ -39,3 +39,16 @@ python -m rotalm trace --profile granite-cpu --example python-pt --json
 Para texto privado, use --stdin ou --file seguido do caminho de um arquivo UTF-8 em lugar de --example. A saída do terminal ou JSON inclui a resposta e pode ser sensível. Os artefatos persistidos contêm apenas metadados e, se trace foi solicitado, as rotas. Acesse o manifesto por `Catalog(state_root().parent).read(run_id, manifest)` com os IDs da saída JSON. Interrompa com Ctrl+C.
 
 Consulte a [referência nativa](docs/arquitetura/nativo.md), a [captura](docs/arquitetura/captura.md) e os [exemplos](docs/arquitetura/entradas.md).
+
+## Demonstração e reprodução
+
+Em um perfil básico, sem rede e sem pesos, execute `python -m rotalm demo --offline`. A tabela mostra o estado anterior, os acertos e as expulsões. Guarde o ID impresso e substitua ID em `python -m rotalm inspect ID --json`. Com PyTorch instalado a demonstração executa também o controle sintético.
+
+```sh
+python -m rotalm replay --config examples/replay-mini.json
+python -m rotalm import-trace examples/public/manual.jsonl --layers 1 --experts 4
+python -m rotalm.data.e1 --prepare
+python -m rotalm replay --config examples/replay-e1.json --check --json
+```
+
+A preparação E1 requer rede somente no primeiro download. Use o mesmo ROTALM_STATE em todas as chamadas. A conferência compara cada pedido com uma recontagem independente. Em divergência retorna 4 e identifica execução e artefato. Em sucesso files associa pedido a artefato, consultável por Catalog.read. Cada registro inclui janelas cumulativas, política fria e inicializada. Veja [procedência E1](docs/pesquisa/e1.md), [regras de contagem](docs/pesquisa/pre-carga.md) e [validação histórica](docs/pesquisa/conferencia.md). Os resultados são simulações. Não converta acertos em velocidade.
