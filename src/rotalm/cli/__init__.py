@@ -88,7 +88,19 @@ def main(argv: Sequence[str] | None = None) -> int:
         "--action", choices=["preview", "trash", "restore", "purge"], default="preview"
     )
     discard.add_argument("--confirm", default="")
+    report = commands.add_parser("report")
+    report.add_argument("id")
+    report.add_argument("--against")
+    report.add_argument("--compact", action="store_true")
+    report.add_argument(
+        "--format", choices=["html", "json", "md", "pdf"], default="html"
+    )
+    report.add_argument("--output")
     args = parser.parse_args(argv)
+    if args.command == "report":
+        from rotalm.reports.render import command as render_report
+
+        return render_report(args)
     if args.command in ("inventory", "discard"):
         from rotalm.storage.inventory import command as inventory_command
 
