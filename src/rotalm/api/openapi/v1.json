@@ -158,6 +158,41 @@
         "title": "Created",
         "type": "object"
       },
+      "Disposal": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "enum": [
+              "preview",
+              "trash",
+              "restore",
+              "purge"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "confirm": {
+            "title": "Confirm",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "run": {
+            "title": "Run",
+            "type": "string"
+          }
+        },
+        "required": [
+          "run",
+          "key",
+          "action",
+          "confirm"
+        ],
+        "title": "Disposal",
+        "type": "object"
+      },
       "Effects": {
         "properties": {
           "cache": {
@@ -1940,6 +1975,68 @@
         "summary": "Page"
       }
     },
+    "/api/v1/discard": {
+      "post": {
+        "operationId": "dispose",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Disposal"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Dispose Api V1 Discard Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "413": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "local": []
+          }
+        ],
+        "summary": "Dispose"
+      }
+    },
     "/api/v1/examples": {
       "get": {
         "operationId": "examples",
@@ -2244,6 +2341,61 @@
           }
         ],
         "summary": "Page"
+      }
+    },
+    "/api/v1/inventory": {
+      "get": {
+        "operationId": "history_items",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "title": "Response History Items Api V1 Inventory Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "413": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "local": []
+          }
+        ],
+        "summary": "History Items"
       }
     },
     "/api/v1/lab": {

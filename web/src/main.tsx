@@ -1,3 +1,4 @@
+import { HistoryView } from "./features/history/HistoryView";
 import { Studies } from "./features/studies/Studies";
 import { Compare } from "./features/compare/Compare";
 import { Inspector } from "./features/routes/Inspector";
@@ -6,6 +7,7 @@ import { Setup } from "./features/setup/Setup";
 import { Component, useEffect, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import {
+  History,
   House,
   FlaskConical,
   Network,
@@ -30,6 +32,7 @@ const links = [
   ["experimentos", "Experimentos", Layers3],
   ["comparacoes", "Comparações", Columns2],
   ["recursos", "Recursos", Database],
+  ["historico", "Histórico", History],
 ] as const;
 function Logo() {
   return (
@@ -312,6 +315,8 @@ function Screen({ caps }: { caps: Capabilities }) {
               <Compare mode={changeMode} />
             ) : key === "experimentos" ? (
               <Studies mode={changeMode} />
+            ) : key === "historico" ? (
+              <HistoryView mode={changeMode} />
             ) : key === "laboratorio" ? (
               <Lab caps={caps} mode={changeMode} />
             ) : key === "inicio" || key === "recursos" ? (

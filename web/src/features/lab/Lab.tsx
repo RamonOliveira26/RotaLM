@@ -4,7 +4,13 @@ import { api, type Capabilities, type LabRequest } from "../../api/client";
 import { Progress, useJob, message } from "../../app/jobs";
 type Model = "granite-cpu" | "mini";
 type Policy = "native" | "lru" | "contextual";
-type Saved = { request: Omit<LabRequest, "key">; output: string };
+type Saved = {
+  request: Omit<LabRequest, "key">;
+  output: string;
+  log?: string[];
+};
+const memory = new Map<string, Saved>();
+window.addEventListener("rotalm-expired", () => memory.clear());
 export function Lab({
   caps,
   mode,
@@ -19,6 +25,9 @@ export function Lab({
   const [model, set] = useState<Model>("granite-cpu");
   const [policy, choose] = useState<Policy>("native");
   const [approx, consent] = useState(false);
+  const [responses, saveResponses] = useState(false);
+  const [trace, saveRoutes] = useState(false);
+  const [logs, saveLogs] = useState(false);
   const [keep, retain] = useState(false);
   const [examples, load] = useState<Record<string, string>>({});
   const [prompt, edit] = useState("");
@@ -46,6 +55,7 @@ export function Lab({
   const locked = job.busy || checking;
   const build = (): Omit<LabRequest, "key"> => ({
     resource: model,
+    trace,
     policy,
     capacity: native ? null : slots,
     max_new_tokens: output,
@@ -54,7 +64,7 @@ export function Lab({
     ...(mini ? {} : example ? { example } : { text: prompt }),
   });
   function forget() {
-    if (job.id) sessionStorage.removeItem("rotalm:" + job.id);
+    if (job.id) memory.delete(job.id);
     restore(undefined);
   }
   function reset() {
@@ -64,6 +74,9 @@ export function Lab({
     count(undefined);
     tell("");
     retain(false);
+    saveResponses(false);
+    saveRoutes(false);
+    saveLogs(false);
     history.replaceState(null, "", "#laboratorio");
   }
   useEffect(() => {
@@ -79,11 +92,14 @@ export function Lab({
       .then((v) => found(v.state === "installed"))
       .catch((e) => tell(message(e)));
     if (initial) {
-      const item = sessionStorage.getItem("rotalm:" + initial);
+      const item = memory.get(initial);
       if (item) {
-        const old: Saved = JSON.parse(item);
+        const old = item;
         restore(old);
-        retain(true);
+        retain(!!old.request.text);
+        saveResponses(!!old.output);
+        saveLogs(!!old.log);
+        saveRoutes(!!old.request.trace);
         edit(old.request.text ?? "");
       }
     }
@@ -107,29 +123,22 @@ export function Lab({
     consent(false);
     void job.submit(JSON.stringify(request), async (key) => {
       const r = await api.lab({ ...request, key });
-      if (keep)
-        try {
-          sessionStorage.setItem(
-            "rotalm:" + r.run_id,
-            JSON.stringify({ request, output: "" }),
-          );
-        } catch {
-          tell("A aba não permitiu guardar a entrada.");
-        }
+      if (keep || responses || logs)
+        memory.set(r.run_id, {
+          request: { ...request, text: keep ? request.text : undefined },
+          output: "",
+          log: logs ? [] : undefined,
+        });
       return r;
     });
   }
   useEffect(() => {
-    if (keep && job.result && job.text && !job.gap) {
-      const key = "rotalm:" + job.id;
-      const item = sessionStorage.getItem(key);
-      if (item)
-        sessionStorage.setItem(
-          key,
-          JSON.stringify({ ...JSON.parse(item), output: job.text }),
-        );
-    }
-  }, [job.id, job.result, job.text, job.gap, keep]);
+    const item = memory.get(job.id);
+    if (!item) return;
+    if (item.log && job.status && item.log.at(-1) !== job.status)
+      item.log.push(job.status);
+    if (responses && job.result && job.text && !job.gap) item.output = job.text;
+  }, [job.status, job.id, job.result, job.text, job.gap, responses]);
   async function measure() {
     tell("");
     check(true);
@@ -321,10 +330,49 @@ export function Lab({
               disabled={locked}
               onChange={(e) => {
                 retain(e.target.checked);
-                if (!e.target.checked) forget();
+                if (!e.target.checked) {
+                  const i = memory.get(job.id);
+                  if (i) delete i.request.text;
+                }
               }}
             />
-            Guardar as próximas entradas e saídas nesta aba até fechá-la
+            Guardar entrada em memória até recarregar
+          </label>
+          <label>
+            <input
+              type="checkbox"
+              checked={responses}
+              disabled={locked}
+              onChange={(e) => {
+                saveResponses(e.target.checked);
+                const i = memory.get(job.id);
+                if (i && !e.target.checked) i.output = "";
+              }}
+            />
+            Guardar resposta em memória até recarregar
+          </label>
+          <label>
+            <input
+              type="checkbox"
+              checked={logs}
+              disabled={locked}
+              onChange={(e) => {
+                saveLogs(e.target.checked);
+                const i = memory.get(job.id);
+                if (i && !e.target.checked) delete i.log;
+              }}
+            />
+            Guardar log de estados em memória até recarregar
+          </label>
+          {logs && <p>{memory.get(job.id)?.log?.join(" → ")}</p>}
+          <label>
+            <input
+              type="checkbox"
+              checked={trace}
+              disabled={locked}
+              onChange={(e) => saveRoutes(e.target.checked)}
+            />
+            Persistir rotas detalhadas no catálogo local na próxima execução
           </label>
           {!canRun && (
             <p>

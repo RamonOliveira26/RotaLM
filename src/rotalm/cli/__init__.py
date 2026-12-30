@@ -80,7 +80,19 @@ def main(argv: Sequence[str] | None = None) -> int:
     local.add_argument("--host", default="127.0.0.1", choices=["127.0.0.1"])
     local.add_argument("--port", type=int, default=8765)
     local.add_argument("--open", action="store_true")
+    commands.add_parser("inventory")
+    discard = commands.add_parser("discard")
+    discard.add_argument("run")
+    discard.add_argument("key")
+    discard.add_argument(
+        "--action", choices=["preview", "trash", "restore", "purge"], default="preview"
+    )
+    discard.add_argument("--confirm", default="")
     args = parser.parse_args(argv)
+    if args.command in ("inventory", "discard"):
+        from rotalm.storage.inventory import command as inventory_command
+
+        return inventory_command(args)
     if args.command == "catalog":
         from rotalm.core.resources import command as catalog_command
 

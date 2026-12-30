@@ -59,6 +59,9 @@ class Catalog:
                 raise DomainError("INTEGRITY")
             if not version:
                 db.executescript(SCHEMA)
+            db.execute(
+                "CREATE TABLE IF NOT EXISTS trash(id TEXT PRIMARY KEY REFERENCES artifacts, purged INTEGER NOT NULL DEFAULT 0)"
+            )
 
     @contextmanager
     def connect(self, write: bool = False) -> Iterator[sqlite3.Connection]:
@@ -149,7 +152,7 @@ class Catalog:
                     raise DomainError("CONFIG")
                 if (
                     db.execute(
-                        "SELECT coalesce(sum(size),0) FROM artifacts"
+                        "SELECT coalesce(sum(size),0) FROM artifacts WHERE id NOT IN (SELECT id FROM trash WHERE purged=1)"
                     ).fetchone()[0]
                     + len(data)
                     > self.quota
@@ -170,7 +173,8 @@ class Catalog:
             return [
                 dict(r)
                 for r in db.execute(
-                    "SELECT * FROM artifacts WHERE run_id=? ORDER BY id", (run,)
+                    "SELECT * FROM artifacts WHERE run_id=? AND id NOT IN (SELECT id FROM trash) ORDER BY id",
+                    (run,),
                 )
             ]
 
@@ -178,7 +182,8 @@ class Catalog:
         file = self._path(run, key)
         with self.connect() as db:
             row = db.execute(
-                "SELECT digest,size FROM artifacts WHERE run_id=? AND id=?", (run, key)
+                "SELECT digest,size FROM artifacts WHERE run_id=? AND id=? AND id NOT IN (SELECT id FROM trash)",
+                (run, key),
             ).fetchone()
             if row is None:
                 raise DomainError("RESOURCE")
@@ -223,6 +228,9 @@ class Catalog:
             db.backup(copy)
             if copy.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
                 raise DomainError("INTEGRITY")
-            for run, key in copy.execute("SELECT run_id,id FROM artifacts"):
+            copy.execute("UPDATE trash SET purged=1")
+            for run, key in copy.execute(
+                "SELECT run_id,id FROM artifacts WHERE id NOT IN (SELECT id FROM trash)"
+            ):
                 (destination / run).mkdir(mode=0o700, exist_ok=True)
                 (destination / run / key).write_bytes(self.read(run, key))

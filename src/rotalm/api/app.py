@@ -242,6 +242,9 @@ def create_app(
     from rotalm.api.analysis import mount as mount_analysis
 
     mount_analysis(app, PREFIX)
+    from rotalm.api.history import mount as mount_history
+
+    mount_history(app, PREFIX)
     from fastapi.staticfiles import StaticFiles
 
     assets = Path(__file__).parent / "static"

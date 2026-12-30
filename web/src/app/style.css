@@ -776,3 +776,44 @@ progress {
   width: 100%;
   accent-color: var(--green);
 }
+
+.inventory {
+  overflow-wrap: anywhere;
+}
+.inventory details {
+  border-top: 1px solid #c5d6ce;
+  padding: 1rem 0;
+}
+.inventory summary {
+  cursor: pointer;
+  font-weight: 700;
+  padding: 0.5rem 0;
+}
+.inventory button,
+.inventory a {
+  margin: 0.4rem 0.5rem 0.4rem 0;
+}
+.inventory fieldset {
+  min-width: 0;
+}
+.history-filters {
+  display: grid;
+  gap: 0.65rem;
+  grid-template-columns: repeat(auto-fit, minmax(138px, 1fr));
+  align-items: end;
+}
+.inventory label {
+  display: grid;
+  gap: 0.3rem;
+  min-width: 0;
+}
+.inventory input,
+.inventory select {
+  width: 100%;
+  min-width: 0;
+  padding: 0.6rem;
+  background: white;
+  color: #164d3c;
+  border: 1px solid #81988f;
+  border-radius: 0.5rem;
+}

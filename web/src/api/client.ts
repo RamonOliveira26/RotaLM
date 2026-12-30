@@ -4,6 +4,7 @@ export type Capabilities = { "capabilities": Record<string, unknown>, "examples"
 export type Comparison = { "causal": boolean, "differences": Record<string, Record<string, number | null>>, "incompatible": Array<string>, "left": Summary, "right": Summary }
 export type Confirmation = { "key": string, "sha256": string, "study": Study }
 export type Created = { "location": string, "run_id": string }
+export type Disposal = { "action": "preview" | "trash" | "restore" | "purge", "confirm": string, "key": string, "run": string }
 export type Effects = { "cache": string, "failures": number, "families": number, "gain": number | null, "interval": Array<number> | null, "pairs": number, "primary": string, "reason": string, "source": string }
 export type Export = { "parameters"?: boolean, "run_id": string }
 export type Key = { "key": string }
@@ -65,11 +66,13 @@ export const api = {
   capabilities() { return request<Capabilities>("GET", `/api/v1/capabilities`, undefined) },
   comparison(body: Pair) { return request<Comparison>("POST", `/api/v1/comparisons`, body) },
   list_datasets(query: { after?: string, limit?: number } = {}) { return request<rotalm__core__resources__Page>("GET", `/api/v1/datasets`, undefined, query) },
+  dispose(body: Disposal) { return request<Record<string, unknown>>("POST", `/api/v1/discard`, body) },
   examples() { return request<Record<string, string>>("GET", `/api/v1/examples`, undefined) },
   prepare_export(body: Export) { return request<Record<string, string>>("POST", `/api/v1/exports`, body) },
   health() { return request<Record<string, number>>("GET", `/api/v1/health`, undefined) },
   import_rows(body: Upload) { return request<Record<string, string>>("POST", `/api/v1/imports`, body) },
   list_indices(query: { after?: string, limit?: number } = {}) { return request<rotalm__core__resources__Page>("GET", `/api/v1/indices`, undefined, query) },
+  history_items() { return request<Array<Record<string, unknown>>>("GET", `/api/v1/inventory`, undefined) },
   lab(body: LabRequest) { return request<Created>("POST", `/api/v1/lab`, body) },
   list_models(query: { after?: string, limit?: number } = {}) { return request<rotalm__core__resources__Page>("GET", `/api/v1/models`, undefined, query) },
   list_policies(query: { after?: string, limit?: number } = {}) { return request<rotalm__core__resources__Page>("GET", `/api/v1/policies`, undefined, query) },
