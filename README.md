@@ -52,3 +52,7 @@ python -m rotalm replay --config examples/replay-e1.json --check --json
 ```
 
 A preparação E1 requer rede somente no primeiro download. Use o mesmo ROTALM_STATE em todas as chamadas. A conferência compara cada pedido com uma recontagem independente. Em divergência retorna 4 e identifica execução e artefato. Em sucesso files associa pedido a artefato, consultável por Catalog.read. Cada registro inclui janelas cumulativas, política fria e inicializada. Veja [procedência E1](docs/pesquisa/e1.md), [regras de contagem](docs/pesquisa/pre-carga.md) e [validação histórica](docs/pesquisa/conferencia.md). Os resultados são simulações. Não converta acertos em velocidade.
+
+## Pesquisa
+
+Consulte o [caderno do TCC](docs/pesquisa/caderno.md) para reproduzir as tabelas, entender o controle sintético e verificar quais hipóteses aguardam medição no alvo.
