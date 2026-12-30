@@ -35,6 +35,7 @@ def generate(
     emit: Callable[[str], None],
     *,
     managed: bool = False,
+    produced: Callable[[str, int], None] | None = None,
     cancelled: Callable[[], bool] = lambda: False,
     factory: Callable[..., Native] = Native,
     tokenizer_factory: Callable[[], Any] = local_tokenizer,
@@ -98,6 +99,9 @@ def generate(
         observer = observe(engine.model, sink) if tracing else nullcontext()
         with observer:
             for event in engine.stream(request):
+                from time import monotonic_ns
+
+                instant = monotonic_ns()
                 check_cancel()
                 reason = event.reason
                 if event.token is None:
@@ -109,6 +113,8 @@ def generate(
                     else f"{event.token} "
                 )
                 emit(fragment)
+                if produced:
+                    produced(fragment, instant)
         if (
             tracing
             and engine.spec

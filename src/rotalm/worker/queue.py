@@ -9,6 +9,7 @@ import sqlite3
 from threading import Thread, Event, Lock
 from time import time_ns, monotonic
 from typing import Any
+from rotalm.worker.stream import Buffer, Producer
 import psutil
 from rotalm.core.errors import DomainError
 from rotalm.core.identity import new_id, fingerprint, canonical, Clock
@@ -39,6 +40,7 @@ class Queue:
         self.closed = False
         self.private: dict[str, str] = {}
         self.lock = Lock()
+        self.buffer = Buffer()
         with catalog.connect() as con:
             con.executescript(SCHEMA)
 
@@ -240,7 +242,9 @@ class Queue:
         return count
 
 
-def execute(queue: Queue, job: Job, prompt: str | None = None) -> dict[str, Any]:
+def execute(
+    queue: Queue, job: Job, prompt: str | None = None, producer: Producer | None = None
+) -> dict[str, Any]:
     from rotalm.core.services import Services, Local
     from rotalm.config.schema import Settings
     from rotalm.bench.protocol import Study
@@ -258,7 +262,13 @@ def execute(queue: Queue, job: Job, prompt: str | None = None) -> dict[str, Any]
             **job.body, text=prompt or EXAMPLES.get(job.body.get("example", ""))
         )
         return generate(
-            args, queue.db, job.run, lambda s: None, managed=True, cancelled=cancel
+            args,
+            queue.db,
+            job.run,
+            lambda s: None,
+            managed=True,
+            cancelled=cancel,
+            produced=producer,
         )
     if job.op == "replay":
         from rotalm.core.simulation import pilot
@@ -305,7 +315,11 @@ def execute(queue: Queue, job: Job, prompt: str | None = None) -> dict[str, Any]
 
 
 def work(
-    root: Path, device: str, expected: str | None = None, prompt: str | None = None
+    root: Path,
+    device: str,
+    expected: str | None = None,
+    prompt: str | None = None,
+    channel: Any = None,
 ) -> None:
     os.environ["ROTALM_STATE"] = str(root)
     queue = Queue(Catalog(root))
@@ -323,7 +337,9 @@ def work(
     thread.start()
     try:
         queue.db.transition(job.run, "running")
-        payload = execute(queue, job, prompt)
+        payload = execute(
+            queue, job, prompt, Producer(channel) if channel is not None else None
+        )
         queue.db.transition(job.run, "finalizing")
         artifact = queue.db.publish(
             job.run,
@@ -360,18 +376,23 @@ class Supervisor:
             run = pending[0]
             with self.queue.lock:
                 prompt = self.queue.private.pop(run, None)
+            channel = get_context("spawn").Queue(64)
+            self.queue.buffer.begin(run)
             p = get_context("spawn").Process(
-                target=work, args=(self.queue.db.root, self.device, run, prompt)
+                target=work,
+                args=(self.queue.db.root, self.device, run, prompt, channel),
             )
             p.start()
             del prompt
             deadline = None
-            while p.is_alive() and not self.stop.wait(0.25):
+            while p.is_alive() and not self.stop.wait(0.05):
+                self.queue.buffer.drain(run, channel)
                 if self.queue.state(run) == "cancel_requested":
                     deadline = deadline or monotonic() + 3
                     if monotonic() > deadline:
                         break
-            if p.is_alive():
+            forced = p.is_alive()
+            if forced:
                 try:
                     for child in reversed(
                         psutil.Process(p.pid).children(recursive=True)
@@ -382,6 +403,12 @@ class Supervisor:
                 p.terminate()
             p.join()
             p.close()
+            if not forced:
+                self.queue.buffer.drain(run, channel)
+            channel.close()
+            self.queue.buffer.end(run)
+            with self.queue.lock:
+                self.queue.private.pop(run, None)
             self.queue.recover(0)
 
     def start(self) -> None:

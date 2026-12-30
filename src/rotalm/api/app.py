@@ -154,6 +154,7 @@ def create_app(
             app.state.ticket = None
             if workers:
                 await asyncio.to_thread(supervisor.shutdown)
+            queue.buffer.clear()
 
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
     app.state.db = db
@@ -214,6 +215,9 @@ def create_app(
     from rotalm.api.runs import mount as mount_runs
 
     mount_runs(app, PREFIX)
+    from rotalm.api.events import mount as mount_events
+
+    mount_events(app, PREFIX, clock)
     return app
 
 
