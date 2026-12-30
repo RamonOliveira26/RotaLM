@@ -1,0 +1,4 @@
+{"schema_version":1,"source":"synthetic","run_id":"demo-001","request_id":"p01","phase":"decode","step":0,"token_pos":12,"layer":0,"experts":[0,1],"weights":[0.6,0.4]}
+{"schema_version":1,"source":"synthetic","run_id":"demo-001","request_id":"p01","phase":"decode","step":1,"token_pos":13,"layer":0,"experts":[1,2],"weights":[0.6,0.4]}
+{"schema_version":1,"source":"synthetic","run_id":"demo-001","request_id":"p01","phase":"decode","step":2,"token_pos":14,"layer":0,"experts":[2,1],"weights":[0.6,0.4]}
+{"schema_version":1,"source":"synthetic","run_id":"demo-001","request_id":"p01","phase":"decode","step":3,"token_pos":15,"layer":0,"experts":[3,0],"weights":[0.6,0.4]}
