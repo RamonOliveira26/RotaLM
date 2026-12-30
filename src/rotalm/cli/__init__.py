@@ -109,7 +109,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     literature = commands.add_parser("literature")
     literature.add_argument("--run")
     literature.add_argument("--slots", nargs="+", type=int, default=[2, 3])
+    commands.add_parser(
+        "verify", help="Verificar controle e capacidade local"
+    ).add_argument("--profile", choices=["offline", "cpu", "cuda"], required=True)
     args = parser.parse_args(argv)
+    if args.command == "verify":
+        from rotalm.cli.verify import command as verify_command
+
+        return verify_command(args.profile)
     if args.command == "literature":
         from rotalm.policy.least_stale import command as literature_command
 

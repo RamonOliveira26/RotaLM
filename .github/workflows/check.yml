@@ -20,7 +20,7 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 25
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@v4
         with:
@@ -39,6 +39,28 @@ jobs:
           "$py" scripts/client.py --check
           "$py" scripts/soak.py .local/short.json
           "$py" scripts/check.py "${{ inputs.profile }}" --report .local/summary.json
+      - name: Matriz offline da candidata
+        if: inputs.profile == 'block'
+        shell: bash
+        env:
+          PYTHONUTF8: '1'
+        run: |
+          py=.venv/bin/python
+          uv=.local/tools/bin/uv
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            py=.venv/Scripts/python.exe
+            uv=.local/tools/bin/uv.exe
+          else
+            npm --prefix web ci --ignore-scripts
+            (cd web && npx --no-install playwright install --with-deps chromium)
+          fi
+          if [[ "$RUNNER_OS" == Windows ]]; then npm --prefix web ci --ignore-scripts; fi
+          npm --prefix web run build
+          export ROTALM_PYTHON="$(python -c 'import sys;print(sys.executable)')"
+          export UV_CACHE_DIR="$(python -c 'from pathlib import Path;print(Path(".local/cache").resolve())')"
+          export UV="$(python -c 'from pathlib import Path;import sys;print(Path(sys.argv[1]).resolve())' "$uv")"
+          "$py" scripts/install/kit.py .local/candidate
+          "$py" scripts/release_check.py .local/candidate .local/matrix
       - uses: actions/upload-artifact@v4
         if: always()
         with:
