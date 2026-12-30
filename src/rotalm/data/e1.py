@@ -36,8 +36,10 @@ def check(path: Path) -> None:
     raise ValueError("Arquivo divergente da revisão E1")
 
 
-def prepare() -> Path:
-    target = default_file()
+def prepare(local: Path | None = None, target: Path | None = None) -> Path:
+    target = target or default_file()
+    if local is not None:
+        check(local)
     if target.exists():
         check(target)
         return target
@@ -47,7 +49,10 @@ def prepare() -> Path:
     stage = target.with_suffix(".partial")
     if stage.is_symlink():
         raise ValueError("Destino inválido")
-    with urlopen(URL, timeout=60) as stream, stage.open("wb") as output:
+    with (
+        local.open("rb") if local else urlopen(URL, timeout=60) as stream,
+        stage.open("wb") as output,
+    ):
         while chunk := stream.read(1024**2):
             if output.tell() + len(chunk) > SIZE:
                 raise ValueError("Tamanho divergente")

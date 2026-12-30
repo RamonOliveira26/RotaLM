@@ -208,6 +208,9 @@ def create_app(
         service: Services = app.state.services
         return service.resources()
 
+    from rotalm.api.catalogs import mount
+
+    mount(app, PREFIX)
     return app
 
 

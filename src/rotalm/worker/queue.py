@@ -233,6 +233,11 @@ def execute(queue: Queue, job: Job) -> dict[str, Any]:
     if job.op == "campaign":
         return services.execute(Study.model_validate(job.body))
     if job.op == "prepare":
+        if job.body.get("resource") == "sage-e1":
+            from rotalm.data import e1
+
+            e1.prepare(target=queue.db.root / "datasets" / e1.REV / e1.NAME)
+            return {"revision": e1.REV, "bytes": e1.SIZE}
         return services.prepare_model()
     raise DomainError("CONFIG")
 
