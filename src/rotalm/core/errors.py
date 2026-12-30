@@ -7,6 +7,12 @@ from .identity import new_id
 
 # Mensagens estáticas. Nenhum valor da entrada atravessa esta fronteira.
 ERRORS = {
+    "ADAPTER": (
+        4,
+        "error",
+        "Versão incompatível com o adaptador.",
+        "Reinstale o perfil com uv.lock.",
+    ),
     "CONFIG": (
         2,
         "error",
