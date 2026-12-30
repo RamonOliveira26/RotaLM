@@ -192,5 +192,5 @@ class Contextual(Prefetch):
             "prefill" if self.step == 0 else "decode",
             self.step,
             layer,
-            tuple(requested[-self.k :]),
+            d.native_group or tuple(requested[-self.k :]),
         )

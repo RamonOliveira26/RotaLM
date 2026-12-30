@@ -27,7 +27,7 @@ def _forward(module: Any, hidden: Any) -> tuple[Any, Any]:
     requested = torch.empty_like(ids)
     requested[order] = ids
     return module.dispatcher.grouped(
-        module.layer_index, hidden, ids, positions, gates, requested.tolist()
+        module.layer_index, hidden, ids, positions, gates, requested.tolist(), order
     ), logits
 
 

@@ -31,6 +31,7 @@ class Dispatcher:
         self.blocks: dict[tuple[int, int], dict[str, Block]] = {}
         self.reads: dict[int, int] = {}
         self.transfers: dict[int, int] = {}
+        self.native_group: tuple[int, ...] = ()
         self.work: list[Work] = []
         revisions = set()
         for b in store.pack.blocks:
@@ -111,7 +112,13 @@ class Dispatcher:
         sorted_ids, order = sequence.sort()
         batch = order // ids.shape[1]
         return self.grouped(
-            layer, x, sorted_ids, batch, weights.flatten()[order], sequence.tolist()
+            layer,
+            x,
+            sorted_ids,
+            batch,
+            weights.flatten()[order],
+            sequence.tolist(),
+            order,
         )
 
     def grouped(
@@ -122,6 +129,7 @@ class Dispatcher:
         batch: Any,
         gates: Any,
         requested: list[int],
+        order: Any,
     ) -> Any:
         torch = import_module("torch")
         with torch.inference_mode():
