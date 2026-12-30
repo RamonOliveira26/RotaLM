@@ -1,0 +1,16 @@
+# Matriz de aceite
+
+| ID | Bloco | Etapa dona | Cenário de aceite | Evidência de integração |
+| --- | --- | --- | --- | --- |
+| R01 | Fundação e escopo | 008 | Diagnóstico em instalação limpa sem pesos | pendente |
+| R02 | Inferência de referência | 016 | Gerar e capturar as rotas do controle Granite | pendente |
+| R03 | Reprodução do piloto | 024 | Reproduzir LRU manual e distinguir E1 público | pendente |
+| R04 | Busca e previsão contextual | 032 | Verificar prefixos invariantes e vizinhos contra varredura | pendente |
+| R05 | Armazenamento e memória de pesos | 040 | Limitar bytes físicos sem desvio de logits | pendente |
+| R06 | Antecipação e aceleração física | 048 | Recuperar pré-carga errada e medir desperdício | pendente |
+| R07 | Seleção efetiva de matrizes | 056 | Contar pares suprimidos e verificar τ igual a um | pendente |
+| R08 | Medição e desenho experimental | 064 | Recalcular efeito pareado com incerteza | pendente |
+| R09 | Serviço local e contratos públicos | 072 | Cancelar via API e consultar tentativa | pendente |
+| R10 | Interface em português | 080 | Comparar rotas e inspecionar custos no navegador | pendente |
+| R11 | Campanha e documentação científica | 088 | Auditar pares e resultados negativos | pendente |
+| R12 | Distribuição e lançamento local | 096 | Instalar, verificar e restaurar pacote | pendente |
