@@ -1,3 +1,4 @@
+import { Setup } from "./features/setup/Setup";
 import { Component, useEffect, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -8,7 +9,6 @@ import {
   Columns2,
   Database,
   ArrowRight,
-  ArrowUpRight,
   LockKeyhole,
   RotateCw,
   Monitor,
@@ -233,32 +233,12 @@ function Notice({ title, action }: { title: string; action?: () => void }) {
     </section>
   );
 }
-function Home() {
-  return (
-    <section className="hero">
-      <div>
-        <span className="eyebrow">Simulação · 1 camada</span>
-        <h2>
-          Explore as rotas
-          <br />
-          dos especialistas
-        </h2>
-        <p>
-          Veja como quatro grupos de pedidos ocupam o cache e quando uma matriz
-          precisa ser carregada.
-        </p>
-        <a className="button light" href="#rotas">
-          Abrir inspetor <ArrowUpRight />
-        </a>
-      </div>
-      <Diagram />
-    </section>
-  );
-}
 function Screen({ caps }: { caps: Capabilities }) {
+  const [mode, changeMode] = useState("Sintético");
   const [url, navigate] = useState(location.hash);
   useEffect(() => {
     function move() {
+      changeMode("Sintético");
       navigate(location.hash);
       window.scrollTo(0, 0);
     }
@@ -274,11 +254,7 @@ function Screen({ caps }: { caps: Capabilities }) {
   useEffect(() => {
     document.title = title + " · RotaLM";
   }, [title]);
-  const hw = caps.capabilities.observed as {
-    threads: number;
-    ram_free: number;
-    torch: string | null;
-  };
+
   return (
     <div className="shell">
       <a
@@ -317,7 +293,7 @@ function Screen({ caps }: { caps: Capabilities }) {
           <span>Espaço de trabalho</span>
           <ChevronRight />
           <strong>{current?.[1] ?? "Endereço inválido"}</strong>
-          <span className="mode">Sintético</span>
+          <span className="mode">{mode}</span>
         </header>
         <main tabIndex={-1} id="conteudo">
           <div className="title">
@@ -326,20 +302,13 @@ function Screen({ caps }: { caps: Capabilities }) {
           <Boundary key={url}>
             {!current ? (
               <Notice title="Confira o endereço ou volte ao início." />
-            ) : key === "inicio" ? (
-              <Home />
-            ) : key === "recursos" ? (
-              <section className="panel">
-                <h2>Ambiente local</h2>
-                <p>
-                  {(hw.ram_free / 2 ** 30).toFixed(1)} GiB de RAM disponível
-                </p>
-                <p>
-                  {hw.torch
-                    ? "PyTorch " + hw.torch
-                    : "Perfil de inferência ausente."}
-                </p>
-              </section>
+            ) : key === "inicio" || key === "recursos" ? (
+              <Setup
+                home={key === "inicio"}
+                caps={caps}
+                mode={changeMode}
+                diagram={<Diagram />}
+              />
             ) : (
               <section className="panel">
                 <h2>

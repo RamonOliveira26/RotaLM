@@ -1,3 +1,4 @@
+import { writeFileSync } from "node:fs";
 import { test as base, expect } from "@playwright/test";
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
@@ -14,8 +15,9 @@ export const test = base.extend<{ local: Local; paired: string }>({
             : "../.venv/bin/python",
         ),
       ["../scripts/web_fixture.py"],
-      { stdio: ["pipe", "pipe", "inherit"] },
+      { stdio: ["ignore", "pipe", "inherit"] },
     );
+    let signal = "";
     const done = once(child, "exit");
     try {
       const lines = createInterface({ input: child.stdout });
@@ -26,6 +28,7 @@ export const test = base.extend<{ local: Local; paired: string }>({
         }),
       ]);
       const local: Local = JSON.parse(line);
+      signal = JSON.parse(line).signal;
       await expect
         .poll(async () =>
           request
@@ -36,7 +39,8 @@ export const test = base.extend<{ local: Local; paired: string }>({
         .toBe(200);
       await use(local);
     } finally {
-      child.stdin.end("\n");
+      if (signal) writeFileSync(signal, "");
+      else child.kill();
       await done;
     }
   },

@@ -19,6 +19,7 @@ export type Status = { "created": string, "op": string | null, "previous": strin
 export type Study = { "cache"?: Array<"cold" | "warm">, "cases"?: Array<string>, "detailed"?: boolean, "disk_limit_bytes"?: number, "duration_limit_s"?: number, "families"?: Array<string>, "gain_pct"?: number, "index_id"?: string, "max_exclusions"?: number, "memory_limit_bytes"?: number, "prior_bytes"?: number | null, "prior_time_ms"?: number | null, "profile_id"?: string, "quality_margin"?: number, "reserved"?: Array<string>, "runs_limit"?: number, "settings": Settings, "stage"?: "pilot" | "validation" | "confirmation", "threads"?: number, "timeout_s"?: number, "training"?: Array<string>, "validation"?: Array<string> }
 export type Submission = { "capacity"?: number | null, "example"?: string | null, "key": string, "max_new_tokens"?: number, "policy"?: string, "resource"?: "manual" | "sage-e1" | "mini" | "granite-cpu", "text"?: string | null, "trace"?: boolean }
 export type Summary = { "metrics": Record<string, number | number | null>, "missing": Record<string, string>, "parameters": Record<string, unknown>, "routes": number, "run_id": string, "schema_version"?: 1, "status"?: "succeeded" }
+export type Upload = { "experts": number, "layers": number, "rows": Array<Record<string, unknown>> }
 export type rotalm__core__analysis__Page = { "demands": number, "hits": number | null, "items": Array<Record<string, unknown>>, "next": number | null, "total": number }
 export type rotalm__core__resources__Page = { "items": Array<Resource>, "next": string | null }
 
@@ -59,6 +60,7 @@ export const api = {
   list_datasets(query: { after?: string, limit?: number } = {}) { return request<rotalm__core__resources__Page>("GET", `/api/v1/datasets`, undefined, query) },
   prepare_export(body: Export) { return request<Record<string, string>>("POST", `/api/v1/exports`, body) },
   health() { return request<Record<string, number>>("GET", `/api/v1/health`, undefined) },
+  import_rows(body: Upload) { return request<Record<string, string>>("POST", `/api/v1/imports`, body) },
   list_indices(query: { after?: string, limit?: number } = {}) { return request<rotalm__core__resources__Page>("GET", `/api/v1/indices`, undefined, query) },
   list_models(query: { after?: string, limit?: number } = {}) { return request<rotalm__core__resources__Page>("GET", `/api/v1/models`, undefined, query) },
   list_policies(query: { after?: string, limit?: number } = {}) { return request<rotalm__core__resources__Page>("GET", `/api/v1/policies`, undefined, query) },

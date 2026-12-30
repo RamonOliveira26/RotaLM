@@ -5,7 +5,8 @@ from pathlib import Path
 from threading import Thread
 import json
 import socket
-import sys
+import time
+import psutil
 import uvicorn
 from rotalm.api.app import create_app
 
@@ -26,13 +27,22 @@ def main() -> None:
                 log_level="error",
             )
         )
+        signal = Path(folder) / "shutdown"
+        parent = psutil.Process().parent()
         print(
-            json.dumps(dict(url=f"http://127.0.0.1:{port}", code=app.state.code)),
+            json.dumps(
+                dict(
+                    url=f"http://127.0.0.1:{port}",
+                    code=app.state.code,
+                    signal=str(signal),
+                )
+            ),
             flush=True,
         )
 
         def stop() -> None:
-            sys.stdin.readline()
+            while not signal.exists() and parent and parent.is_running():
+                time.sleep(0.15)
             server.should_exit = True
 
         Thread(target=stop, daemon=True).start()
