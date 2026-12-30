@@ -211,6 +211,9 @@ def create_app(
     from rotalm.api.catalogs import mount
 
     mount(app, PREFIX)
+    from rotalm.api.runs import mount as mount_runs
+
+    mount_runs(app, PREFIX)
     return app
 
 

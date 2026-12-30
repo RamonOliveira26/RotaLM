@@ -6,7 +6,7 @@ from multiprocessing import get_context
 import os
 from pathlib import Path
 import sqlite3
-from threading import Thread, Event
+from threading import Thread, Event, Lock
 from time import time_ns, monotonic
 from typing import Any
 import psutil
@@ -37,6 +37,8 @@ class Queue:
         self.db = catalog
         self.limit = limit
         self.closed = False
+        self.private: dict[str, str] = {}
+        self.lock = Lock()
         with catalog.connect() as con:
             con.executescript(SCHEMA)
 
@@ -48,17 +50,19 @@ class Queue:
         device: str = "cpu",
         *,
         digest: str | None = None,
+        previous: str | None = None,
+        config: str | None = None,
     ) -> str:
         if (
             self.closed
             or device not in ("cpu", "cuda:0")
             or not 1 <= len(idem) <= 128
-            or op not in ("demo", "generate", "trace", "campaign", "prepare")
+            or op not in ("demo", "replay", "generate", "trace", "campaign", "prepare")
             or len(canonical(body)) > 65536
             or "text" in body
         ):
             raise DomainError("CONFIG")
-        identity = fingerprint([body, device, digest])
+        identity = fingerprint([body, device, digest, previous, config])
         with self.db.connect(True) as c:
             existing = c.execute(
                 "SELECT run,digest FROM jobs WHERE op=? AND idem=?", (op, idem)
@@ -79,7 +83,15 @@ class Queue:
             c.execute(
                 "INSERT INTO runs(id,state,created) VALUES(?,'queued',?)", (run, stamp)
             )
-            c.execute("INSERT INTO attempts VALUES(?,NULL)", (run,))
+            if previous and self.db._state(c, previous) in NEXT:
+                raise DomainError("CONFIG")
+            c.execute("INSERT INTO attempts VALUES(?,?)", (run, previous))
+            if config:
+                if not c.execute(
+                    "SELECT 1 FROM configs WHERE id=?", (config,)
+                ).fetchone():
+                    raise DomainError("RESOURCE")
+                c.execute("INSERT INTO config_usage VALUES(?,?)", (run, config))
             c.execute(
                 "INSERT INTO events(run_id,utc,state) VALUES(?,?,'queued')",
                 (run, stamp),
@@ -114,15 +126,15 @@ class Queue:
             (run, Clock().stamp()["utc"], target, reason),
         )
 
-    def claim(self, device: str = "cpu") -> Job | None:
+    def claim(self, device: str = "cpu", expected: str | None = None) -> Job | None:
         with self.db.connect(True) as c:
             if c.execute(
                 "SELECT run FROM jobs WHERE owner IS NOT NULL AND device=?", (device,)
             ).fetchone():
                 return None
             row = c.execute(
-                "SELECT run,op,body FROM jobs JOIN runs ON run=id WHERE state='queued' AND device=? ORDER BY priority,jobs.rowid LIMIT 1",
-                (device,),
+                "SELECT run,op,body FROM jobs JOIN runs ON run=id WHERE state='queued' AND device=? AND (? IS NULL OR run=?) ORDER BY priority,jobs.rowid LIMIT 1",
+                (device, expected, expected),
             ).fetchone()
             if not row:
                 return None
@@ -156,6 +168,9 @@ class Queue:
                 self._change(c, run, "cancel_requested", "user")
                 if state == "queued":
                     self._change(c, run, "cancelled")
+
+        with self.lock:
+            self.private.pop(run, None)
 
     def state(self, run: str) -> str:
         with self.db.connect() as c:
@@ -212,26 +227,73 @@ class Queue:
                 except psutil.AccessDenied:
                     continue
                 if self.db._state(c, r["run"]) in NEXT:
-                    self._change(c, r["run"], "interrupted", "shutdown")
+                    self._change(
+                        c,
+                        r["run"],
+                        "cancelled"
+                        if self.db._state(c, r["run"]) == "cancel_requested"
+                        else "interrupted",
+                        "shutdown",
+                    )
                 c.execute("UPDATE jobs SET owner=NULL WHERE run=?", (r["run"],))
                 count += 1
         return count
 
 
-def execute(queue: Queue, job: Job) -> dict[str, Any]:
+def execute(queue: Queue, job: Job, prompt: str | None = None) -> dict[str, Any]:
     from rotalm.core.services import Services, Local
     from rotalm.config.schema import Settings
     from rotalm.bench.protocol import Study
 
     services = Services(queue.db, Local(True))
+
+    def cancel() -> bool:
+        return queue.state(job.run) == "cancel_requested"
+
+    if job.op in ("generate", "trace"):
+        from rotalm.core.generation import Generate, generate
+        from rotalm.model.tokenize import EXAMPLES
+
+        args = Generate(
+            **job.body, text=prompt or EXAMPLES.get(job.body.get("example", ""))
+        )
+        return generate(
+            args, queue.db, job.run, lambda s: None, managed=True, cancelled=cancel
+        )
+    if job.op == "replay":
+        from rotalm.core.simulation import pilot
+
+        cfg = Settings.model_validate(job.body)
+        return dict(
+            source=cfg.source,
+            mode=cfg.mode,
+            policy=cfg.policy,
+            capacity=cfg.capacity,
+            **pilot(queue.db, job.run, cfg, True),
+        )
     if job.op == "demo":
         return dict(
             source="synthetic",
             mode="simulation",
+            policy=job.body.get("policy", "lru"),
+            capacity=job.body.get("capacity", 2),
             **services.simulate(Settings.model_validate(job.body)),
         )
     if job.op == "campaign":
-        return services.execute(Study.model_validate(job.body))
+        from rotalm.bench.runner import run
+
+        study = Study.model_validate(job.body["study"])
+        cid = job.body.get("resume", job.run)
+        report = run(study, queue.db.root / "campaigns" / cid, cancel=cancel)
+        if report["status"] != "complete":
+            raise DomainError("RESOURCE")
+        return dict(
+            campaign=cid,
+            sha256=study.digest,
+            source=study.settings.source,
+            mode=study.settings.mode,
+            **report,
+        )
     if job.op == "prepare":
         if job.body.get("resource") == "sage-e1":
             from rotalm.data import e1
@@ -242,9 +304,12 @@ def execute(queue: Queue, job: Job) -> dict[str, Any]:
     raise DomainError("CONFIG")
 
 
-def work(root: Path, device: str) -> None:
+def work(
+    root: Path, device: str, expected: str | None = None, prompt: str | None = None
+) -> None:
+    os.environ["ROTALM_STATE"] = str(root)
     queue = Queue(Catalog(root))
-    job = queue.claim(device)
+    job = queue.claim(device, expected)
     if not job:
         return
     stop = Event()
@@ -258,7 +323,7 @@ def work(root: Path, device: str) -> None:
     thread.start()
     try:
         queue.db.transition(job.run, "running")
-        payload = execute(queue, job)
+        payload = execute(queue, job, prompt)
         queue.db.transition(job.run, "finalizing")
         artifact = queue.db.publish(
             job.run,
@@ -286,18 +351,26 @@ class Supervisor:
             self.queue.recover()
             with self.queue.db.connect() as c:
                 pending = c.execute(
-                    "SELECT 1 FROM jobs JOIN runs ON run=id WHERE state='queued' AND device=? AND NOT EXISTS(SELECT 1 FROM jobs WHERE device=? AND owner IS NOT NULL)",
+                    "SELECT run FROM jobs JOIN runs ON run=id WHERE state='queued' AND device=? AND NOT EXISTS(SELECT 1 FROM jobs WHERE device=? AND owner IS NOT NULL) ORDER BY priority,jobs.rowid LIMIT 1",
                     (self.device, self.device),
                 ).fetchone()
             if not pending:
                 self.stop.wait(0.25)
                 continue
+            run = pending[0]
+            with self.queue.lock:
+                prompt = self.queue.private.pop(run, None)
             p = get_context("spawn").Process(
-                target=work, args=(self.queue.db.root, self.device)
+                target=work, args=(self.queue.db.root, self.device, run, prompt)
             )
             p.start()
+            del prompt
+            deadline = None
             while p.is_alive() and not self.stop.wait(0.25):
-                pass
+                if self.queue.state(run) == "cancel_requested":
+                    deadline = deadline or monotonic() + 3
+                    if monotonic() > deadline:
+                        break
             if p.is_alive():
                 try:
                     for child in reversed(

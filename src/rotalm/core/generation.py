@@ -34,6 +34,8 @@ def generate(
     run: str,
     emit: Callable[[str], None],
     *,
+    managed: bool = False,
+    cancelled: Callable[[], bool] = lambda: False,
     factory: Callable[..., Native] = Native,
     tokenizer_factory: Callable[[], Any] = local_tokenizer,
     software: Callable[[str], str] = version,
@@ -47,10 +49,16 @@ def generate(
     count = 0
     ids: list[int] = []
     reason = None
-    db.transition(run, "preparing")
+    if not managed:
+        db.transition(run, "preparing")
+
+    def check_cancel() -> None:
+        if cancelled():
+            raise KeyboardInterrupt()
 
     def sink(block: tuple[Route, ...]) -> None:
         nonlocal count
+        check_cancel()
         data = b"".join(canonical(asdict(row)) + b"\n" for row in block)
         artifacts.append(db.publish(run, data))
         count += len(block)
@@ -79,11 +87,18 @@ def generate(
             removed = encoding.removed_chars
             decoder = Decoder(tokenizer)
         request = GenerationRequest(tokens, args.max_new_tokens)
+        check_cancel()
         engine.open()
-        db.transition(run, "running")
+        check_cancel()
+        if not managed:
+            db.transition(run, "running")
+        if managed:
+            for layer in engine.model.model.layers:
+                layer.register_forward_pre_hook(lambda *args: check_cancel())
         observer = observe(engine.model, sink) if tracing else nullcontext()
         with observer:
             for event in engine.stream(request):
+                check_cancel()
                 reason = event.reason
                 if event.token is None:
                     raise KeyboardInterrupt()
@@ -100,7 +115,8 @@ def generate(
             and count != (len(tokens) + len(ids) - 1) * len(engine.spec.layers)
         ):
             raise DomainError("INTEGRITY")
-        db.transition(run, "finalizing")
+        if not managed:
+            db.transition(run, "finalizing")
         report = {
             "schema_version": 1,
             "run_id": run,
@@ -126,6 +142,8 @@ def generate(
             "route_artifacts": artifacts,
             "status": "succeeded",
         }
+        if managed:
+            return report
         manifest = db.publish(run, canonical(report))
         db.transition(run, "succeeded")
         return {
@@ -136,6 +154,8 @@ def generate(
         }
     except (KeyboardInterrupt, BrokenPipeError):
         engine.cancel()
+        if managed:
+            raise DomainError("CANCEL") from None
         db.transition(run, "cancel_requested", "user")
         db.transition(run, "cancelled")
         raise DomainError("CANCEL") from None
@@ -150,7 +170,8 @@ def generate(
                 private=exc,
             )
         )
-        db.transition(run, "failed", "internal")
+        if not managed:
+            db.transition(run, "failed", "internal")
         raise error from None
     finally:
         engine.close()
