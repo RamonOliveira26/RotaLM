@@ -6,7 +6,7 @@ from typing import Any
 from types import MethodType
 import psutil
 
-from rotalm.cli.doctor import granite
+from rotalm.core.hardware import granite
 from rotalm.core.errors import DomainError
 from rotalm.model.backend import Capabilities
 from rotalm.model.granite import compatible

@@ -18,7 +18,7 @@ from rotalm.model.paged_granite import inventory, Paged
 from rotalm.model.registry import state_root, REVISION
 from rotalm.model.tokenize import EXAMPLES, local_tokenizer, encode
 from rotalm.runtime.packing import pack
-from rotalm.cli.doctor import granite
+from rotalm.core.hardware import granite
 
 
 class Sampler:

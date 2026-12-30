@@ -1,0 +1,156 @@
+from contextlib import nullcontext
+from dataclasses import asdict
+from importlib.metadata import version
+from typing import Any
+
+from rotalm.core.errors import DomainError
+from rotalm.core.identity import canonical
+from rotalm.model.backend import GenerationRequest
+from rotalm.model.miniature import INPUT
+from rotalm.model.registry import REVISION, state_root
+from rotalm.model.tokenize import encode, local_tokenizer
+from rotalm.runtime.native import Native, Decoder
+from rotalm.runtime.trace import Route, observe
+from rotalm.storage.catalog import Catalog
+
+
+from dataclasses import dataclass
+from collections.abc import Callable
+
+
+@dataclass(frozen=True)
+class Generate:
+    profile: str
+    max_new_tokens: int
+    text: str | None = None
+    example: str | None = None
+    truncate: bool = False
+    trace: bool = False
+
+
+def generate(
+    args: Generate,
+    db: Catalog,
+    run: str,
+    emit: Callable[[str], None],
+    *,
+    factory: Callable[..., Native] = Native,
+    tokenizer_factory: Callable[[], Any] = local_tokenizer,
+    software: Callable[[str], str] = version,
+) -> dict[str, Any]:
+    synthetic = args.profile == "mini"
+    engine = factory(miniature=synthetic)
+    decoder = None
+    removed = 0
+    tracing = args.trace
+    artifacts: list[str] = []
+    count = 0
+    ids: list[int] = []
+    reason = None
+    db.transition(run, "preparing")
+
+    def sink(block: tuple[Route, ...]) -> None:
+        nonlocal count
+        data = b"".join(canonical(asdict(row)) + b"\n" for row in block)
+        artifacts.append(db.publish(run, data))
+        count += len(block)
+
+    try:
+        if (
+            args.profile not in ("mini", "granite-cpu")
+            or not 1 <= args.max_new_tokens <= 4096
+        ):
+            raise DomainError("CONFIG")
+        if synthetic:
+            if args.example or args.text is not None:
+                raise DomainError("CONFIG")
+            tokens: tuple[int, ...] = INPUT
+        else:
+            if not (state_root() / REVISION / "manifest.json").is_file():
+                raise DomainError("MODEL")
+            value = args.text
+            if not value or not value.strip() or len(value) > 65536:
+                raise DomainError("CONFIG")
+            tokenizer = tokenizer_factory()
+            encoding = encode(
+                tokenizer, value, output=args.max_new_tokens, truncate=args.truncate
+            )
+            tokens = encoding.tokens
+            removed = encoding.removed_chars
+            decoder = Decoder(tokenizer)
+        request = GenerationRequest(tokens, args.max_new_tokens)
+        engine.open()
+        db.transition(run, "running")
+        observer = observe(engine.model, sink) if tracing else nullcontext()
+        with observer:
+            for event in engine.stream(request):
+                reason = event.reason
+                if event.token is None:
+                    raise KeyboardInterrupt()
+                ids.append(event.token)
+                fragment = (
+                    decoder.push(event.token, reason is not None)
+                    if decoder
+                    else f"{event.token} "
+                )
+                emit(fragment)
+        if (
+            tracing
+            and engine.spec
+            and count != (len(tokens) + len(ids) - 1) * len(engine.spec.layers)
+        ):
+            raise DomainError("INTEGRITY")
+        db.transition(run, "finalizing")
+        report = {
+            "schema_version": 1,
+            "run_id": run,
+            "profile": args.profile,
+            "source": "synthetic" if synthetic else "live_model",
+            "policy": "native",
+            "mode": "instrumented",
+            "revision": engine.spec.revision if engine.spec else None,
+            "software": {
+                name: software(name) for name in ("rotalm", "transformers", "torch")
+            },
+            "max_new_tokens": args.max_new_tokens,
+            "sampling": "greedy",
+            "precision": "fp32",
+            "device": "cpu",
+            "use_cache": True,
+            "input_count": len(tokens),
+            "output_count": len(ids),
+            "routes": count,
+            "stop": reason,
+            "removed_chars": removed,
+            "example": args.example,
+            "route_artifacts": artifacts,
+            "status": "succeeded",
+        }
+        manifest = db.publish(run, canonical(report))
+        db.transition(run, "succeeded")
+        return {
+            **report,
+            "manifest": manifest,
+            "tokens": ids,
+            "text": decoder.text if decoder else None,
+        }
+    except (KeyboardInterrupt, BrokenPipeError):
+        engine.cancel()
+        db.transition(run, "cancel_requested", "user")
+        db.transition(run, "cancelled")
+        raise DomainError("CANCEL") from None
+    except Exception as exc:
+        error = (
+            exc
+            if isinstance(exc, DomainError)
+            else DomainError(
+                "RESOURCE"
+                if isinstance(exc, (OSError, ImportError, MemoryError))
+                else "INTERNAL",
+                private=exc,
+            )
+        )
+        db.transition(run, "failed", "internal")
+        raise error from None
+    finally:
+        engine.close()

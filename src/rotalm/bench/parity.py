@@ -9,7 +9,7 @@ from tempfile import TemporaryDirectory
 from typing import Any
 import numpy as np
 import psutil
-from rotalm.cli.doctor import granite
+from rotalm.core.hardware import granite
 from rotalm.core.errors import DomainError
 from rotalm.model.miniature import INPUT
 from rotalm.model.backend import GenerationRequest

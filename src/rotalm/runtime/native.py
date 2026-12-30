@@ -5,7 +5,7 @@ from importlib import import_module
 from typing import Any
 import psutil
 
-from rotalm.cli.doctor import granite
+from rotalm.core.hardware import granite
 from rotalm.core.errors import DomainError
 from rotalm.model.backend import (
     Capabilities,

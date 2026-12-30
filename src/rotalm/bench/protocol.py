@@ -9,7 +9,7 @@ import psutil
 from pydantic import BaseModel, ConfigDict, Field, PositiveInt, model_validator
 from rotalm.config.schema import Settings
 from rotalm.core.identity import canonical, fingerprint
-from rotalm.cli.doctor import granite
+from rotalm.core.hardware import granite
 from rotalm.model.registry import REVISION, state_root
 
 
