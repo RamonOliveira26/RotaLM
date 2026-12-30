@@ -1,3 +1,4 @@
+import { Inspector } from "./features/routes/Inspector";
 import { Lab } from "./features/lab/Lab";
 import { Setup } from "./features/setup/Setup";
 import { Component, useEffect, useState, type ReactNode } from "react";
@@ -303,6 +304,8 @@ function Screen({ caps }: { caps: Capabilities }) {
           <Boundary key={url}>
             {!current ? (
               <Notice title="Confira o endereço ou volte ao início." />
+            ) : key === "rotas" ? (
+              <Inspector mode={changeMode} />
             ) : key === "laboratorio" ? (
               <Lab caps={caps} mode={changeMode} />
             ) : key === "inicio" || key === "recursos" ? (

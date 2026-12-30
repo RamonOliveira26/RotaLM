@@ -1,3 +1,4 @@
+from rotalm.core.windows import Window, inspect_window, Event
 from typing import Literal
 from fastapi import FastAPI, Query, Response
 from pydantic import BaseModel, ConfigDict
@@ -75,3 +76,14 @@ def mount(app: FastAPI, prefix: str) -> None:
             media_type="application/json",
             headers={"Content-Disposition": 'attachment; filename="rotalm.json"'},
         )
+
+    @app.get(prefix + "/runs/{run}/window")
+    def window(
+        run: str,
+        layer: int | None = Query(None, ge=0),
+        phase: Literal["decode", "prefill"] | None = None,
+        event: Event = "experts",
+        offset: int = Query(0, ge=0),
+        limit: int = Query(96, ge=1, le=192),
+    ) -> Window:
+        return inspect_window(routes(db, run), layer, phase, event, offset, limit)

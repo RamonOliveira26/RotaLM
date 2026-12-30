@@ -22,6 +22,7 @@ export type Submission = { "capacity"?: number | null, "example"?: string | null
 export type Summary = { "metrics": Record<string, number | number | null>, "missing": Record<string, string>, "parameters": Record<string, unknown>, "routes": number, "run_id": string, "schema_version"?: 1, "status"?: "succeeded" }
 export type TextRequest = { "output": number, "text": string }
 export type Upload = { "experts": number, "layers": number, "rows": Array<Record<string, unknown>> }
+export type Window = { "captured": number, "demands": number, "hits": number | null, "items": Array<Record<string, unknown>>, "next": number | null, "total": number, "transfers": number | null }
 export type rotalm__core__analysis__Page = { "demands": number, "hits": number | null, "items": Array<Record<string, unknown>>, "next": number | null, "total": number }
 export type rotalm__core__resources__Page = { "items": Array<Resource>, "next": string | null }
 
@@ -80,6 +81,7 @@ export const api = {
   retry(run: string, body: Key) { return request<Created>("POST", `/api/v1/runs/${encodeURIComponent(run)}/retry`, body) },
   route_page(run: string, query: { layer?: number | null, start?: number, stop?: number, phase?: "decode" | "prefill" | null, offset?: number, limit?: number } = {}) { return request<rotalm__core__analysis__Page>("GET", `/api/v1/runs/${encodeURIComponent(run)}/routes`, undefined, query) },
   summary(run: string) { return request<Summary>("GET", `/api/v1/runs/${encodeURIComponent(run)}/summary`, undefined) },
+  window(run: string, query: { layer?: number | null, phase?: "decode" | "prefill" | null, event?: "experts" | "hits" | "demand_loads" | "waiting" | "prediction" | "omitted" | "shared" | "evicted", offset?: number, limit?: number } = {}) { return request<Window>("GET", `/api/v1/runs/${encodeURIComponent(run)}/window`, undefined, query) },
   pair(body: Pairing) { return request<Session>("POST", `/api/v1/session`, body) },
   count_tokens(body: TextRequest) { return request<Record<string, number>>("POST", `/api/v1/token-count`, body) },
 }

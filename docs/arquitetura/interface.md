@@ -13,3 +13,7 @@ Escolha Testar demonstração e confira 3 acertos em 8 pedidos. Em Recursos, imp
 Selecione Granite com o perfil CPU disponível e use E-mail ou Python. Conte tokens antes de gerar para conferir o limite de 512 com a saída reservada. A miniatura usa quatro IDs fixos. Para comparar residência, escolha LRU ou Contextual e mantenha as mesmas vagas. Ambas preparam calibração antes de carregar o motor paginado. O tempo do motor inclui esse preparo e exclui fila. O contador de leituras registra bytes lógicos do armazenamento. A seleção por massa só está disponível na miniatura após consentimento por execução e pode mudar a resposta.
 
 A aba pode guardar voluntariamente entrada e resposta no sessionStorage do navegador. Limpar apaga a cópia da execução em exibição. Por padrão a API guarda só metadados, rotas e IDs de exemplos públicos. A transmissão pode recuperar fragmentos até o limite do buffer. Uma tentativa por ID com entrada particular requer a cópia local. Nunca interprete a saída como HTML ou código.
+
+## Rotas
+
+Abra Inspecionar rotas ao concluir um trabalho. A página exibe até 96 registros e virtualiza as camadas. A janela agrupa posições na página e o clique avança entre registros do grupo. O total filtrado inclui todas as páginas. Um mesmo ID de transferência conta uma vez. Troque a camada, a fase ou o tipo de evento para restringir a consulta. Uma contagem ausente não equivale a zero. O número do pedido é ordinal e o inspetor não devolve texto.

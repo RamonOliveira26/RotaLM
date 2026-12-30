@@ -63,7 +63,9 @@ test("fluxo tardio, reconexão, cancelamento e privacidade", async ({
   await page.goto(paired + "/#laboratorio");
   await page.reload();
   await page.getByLabel("Prompt").fill("controle de teste");
-  await expect(page.getByRole("button",{name:"Gerar",exact:true})).toBeEnabled();
+  await expect(
+    page.getByRole("button", { name: "Gerar", exact: true }),
+  ).toBeEnabled();
   await page.getByRole("button", { name: "Gerar", exact: true }).click();
   await expect(page.getByText("Aguardando o primeiro token…")).toBeVisible();
   await expect(page.locator("pre")).toHaveText("<script>test()</script>");
