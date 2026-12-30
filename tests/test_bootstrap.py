@@ -19,8 +19,14 @@ def test_entry_points(tmp_path):
     work = tmp_path / "pasta com espaços"
     work.mkdir()
     expected = f"rotalm {version('rotalm')}"
-    for cmd in [[sys.executable, "-m", "rotalm"], [str(Path(sys.executable).with_name("rotalm" + Path(sys.executable).suffix))]]:
-        assert subprocess.check_output([*cmd, "--version"], cwd=work, text=True).strip() == expected
+    for cmd in [
+        [sys.executable, "-m", "rotalm"],
+        [str(Path(sys.executable).with_name("rotalm" + Path(sys.executable).suffix))],
+    ]:
+        assert (
+            subprocess.check_output([*cmd, "--version"], cwd=work, text=True).strip()
+            == expected
+        )
 
 
 def test_light_help():

@@ -1,0 +1,42 @@
+name: Verificação local reproduzível
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: Suíte
+        required: true
+        type: choice
+        options: [quick, block]
+permissions:
+  contents: read
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    if: github.actor == github.repository_owner
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout.\.venv\Scripts\python.exe4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python.\.venv\Scripts\python.exe5
+        with:
+          python-version: '3.12'
+      - run: python scripts/bootstrap.py dev
+      - shell: bash
+        run: |
+          py=.venv/bin/python
+          if [[ "$RUNNER_OS" == Windows ]]; then py=.venv/Scripts/python.exe; fi
+          "$py" scripts/check.py "${{ inputs.profile }}" --report .local/summary.json
+      - uses: actions/upload-artifact.\.venv\Scripts\python.exe4
+        if: always()
+        with:
+          name: status-${{ matrix.os }}
+          path: .local/summary.json
+          retention-days: 3

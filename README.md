@@ -16,3 +16,7 @@ Consulte o [desenho experimental](docs/pesquisa/escopo.md) e a [matriz de aceite
 Em Windows x64 use `./scripts/bootstrap.ps1 dev`. Em Linux x86-64 use `bash scripts/bootstrap.sh dev`. Se necessário defina ROTALM_PYTHON com o caminho completo do Python 3.12 com pip. A primeira execução requer rede. O bootstrap instala uv localmente e usa uv.lock com hashes do PyPI e índices explícitos do PyTorch CPU e cu128. Para repetir sem rede com o cache preenchido, defina UV_OFFLINE=1.
 
 Ative o ambiente com `.venv\Scripts\Activate.ps1` ou `source .venv/bin/activate`. A partir da raiz use `python -m rotalm --help`, `rotalm --version` e `python -m pytest -q`. Para outros perfis substitua dev por basic, cpu ou cuda. Cada um usa .venv seguido de hífen e do nome do perfil. Execute cada sistema em checkout próprio.
+
+## Verificação
+
+Rode `python scripts/check.py quick` para formato, lint, tipos e testes offline ou `python scripts/check.py block` para incluir casos lentos. Use `python -m pytest -rs --with-model --with-cuda --with-ui --with-slow` com recursos adicionais disponíveis. CI manual pelo proprietário com resumo de estados retido por três dias.

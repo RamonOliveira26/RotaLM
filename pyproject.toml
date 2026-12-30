@@ -39,3 +39,7 @@ explicit = true
 name = "torch-cuda"
 url = "https://download.pytorch.org/whl/cu128"
 explicit = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["offline: local", "model: pesos reais", "cuda: acelerador", "slow: demorado", "ui: navegador"]
