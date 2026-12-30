@@ -189,6 +189,9 @@ export function HistoryView({ mode }: { mode: (s: string) => void }) {
             </div>
           ))}
           <p>
+            {r.state === "succeeded" && !r.block.includes("indisponível") && (
+              <a href={"#relatorios?id=" + r.id}>Exportar execução</a>
+            )}
             <button onClick={() => pin(r)}>Usar como referência</button>
             {ref && ref.id !== r.id && (
               <a href={"#comparacoes?a=" + ref.id + "&b=" + r.id}>

@@ -110,7 +110,11 @@ class Boundary:
                 if msg["type"] == "http.disconnect":
                     return
                 body.extend(msg.get("body", b""))
-                if len(body) > LIMIT:
+                if len(body) > (
+                    23 * LIMIT
+                    if request.url.path == PREFIX + "/reports/verify"
+                    else LIMIT
+                ):
                     await reject(413, "RESOURCE")(scope, receive, send)
                     return
                 if not msg.get("more_body"):
@@ -245,6 +249,9 @@ def create_app(
     from rotalm.api.history import mount as mount_history
 
     mount_history(app, PREFIX)
+    from rotalm.api.reports import mount as mount_reports
+
+    mount_reports(app, PREFIX)
     from fastapi.staticfiles import StaticFiles
 
     assets = Path(__file__).parent / "static"

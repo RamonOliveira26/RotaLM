@@ -384,10 +384,29 @@ export function Compare({ mode }: { mode: (s: string) => void }) {
         </div>
         {error && <p role="alert">{error}</p>}
       </section>
-      {result && <Costs data={result} />}
+      {result && (
+        <>
+          <Costs data={result} />
+          {!result.incompatible.length && (
+            <a
+              href={
+                "#relatorios?id=" +
+                result.left.run_id +
+                "&b=" +
+                result.right.run_id
+              }
+            >
+              Exportar comparação
+            </a>
+          )}
+        </>
+      )}
       {!!campaigns.length && (
         <section className="panel">
           <h2>Ganho por campanha</h2>
+          {campaign && (
+            <a href={"#relatorios?id=" + campaign}>Exportar campanha</a>
+          )}
           <label>
             Plano executado
             <select value={campaign} onChange={(e) => study(e.target.value)}>

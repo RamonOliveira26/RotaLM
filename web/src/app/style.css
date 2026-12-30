@@ -826,3 +826,33 @@ progress {
     grid-column: 1/-1;
   }
 }
+
+.reports {
+  display: grid;
+  gap: 1.2rem;
+  overflow-wrap: anywhere;
+  grid-template-columns: minmax(0, 1fr);
+}
+.reports :is(p, label, fieldset, h2) {
+  display: block;
+  margin: 0 0 1rem;
+  min-width: 0;
+}
+.reports pre {
+  white-space: pre-wrap;
+}
+.reports :is(select, input:not([type="checkbox"])) {
+  display: block;
+  padding: 0.6rem;
+  max-width: 100%;
+  border: 1px solid #789287;
+  background: white;
+  border-radius: 0.5rem;
+}
+.reports button {
+  margin: 0.65rem 0;
+}
+.reports fieldset {
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+}

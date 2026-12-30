@@ -102,7 +102,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     bundle.add_argument("--output")
     bundle.add_argument("--compact", action="store_true")
     commands.add_parser("verify-bundle").add_argument("path")
+    review = commands.add_parser("review-create")
+    review.add_argument("task")
+    review.add_argument("responses")
+    review.add_argument("--public", action="store_true", required=True)
     args = parser.parse_args(argv)
+    if args.command == "review-create":
+        from rotalm.reports.review import command as create_review
+
+        return create_review(args)
     if args.command in ("export", "verify-bundle"):
         from rotalm.reports.bundle import command as bundle_command
 

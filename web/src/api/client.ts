@@ -1,5 +1,7 @@
 // RotaLM v1 • gere com python scripts/client.py
 export type StreamEvent = { "data": Record<string, unknown>, "run_id": string, "schema_version"?: 1, "sent_ns"?: string | null, "seq": number, "type": "progress" | "token" | "metric" | "warning" | "end" | "failure" }
+export type Ballot = { "grades": Record<string, Grade>, "reviewer": string }
+export type BundleUpload = { "data": string }
 export type Capabilities = { "capabilities": Record<string, unknown>, "examples": Array<string>, "models": Array<string>, "policies": Array<string>, "revision": string, "schema_version": number }
 export type Comparison = { "causal": boolean, "differences": Record<string, Record<string, number | null>>, "incompatible": Array<string>, "left": Summary, "right": Summary }
 export type Confirmation = { "key": string, "sha256": string, "study": Study }
@@ -7,6 +9,7 @@ export type Created = { "location": string, "run_id": string }
 export type Disposal = { "action": "preview" | "trash" | "restore" | "purge", "confirm": string, "key": string, "run": string }
 export type Effects = { "cache": string, "failures": number, "families": number, "gain": number | null, "interval": Array<number> | null, "pairs": number, "primary": string, "reason": string, "source": string }
 export type Export = { "parameters"?: boolean, "run_id": string }
+export type Grade = { "clarity": number, "correct": number, "follows": number }
 export type Key = { "key": string }
 export type LabRequest = { "capacity"?: number | null, "consent"?: boolean, "example"?: string | null, "key": string, "max_new_tokens"?: number, "policy"?: "native" | "lru" | "contextual", "resource"?: "mini" | "granite-cpu", "tau"?: number, "text"?: string | null, "trace"?: boolean }
 export type Pair = { "exploratory"?: boolean, "left": string, "right": string }
@@ -15,6 +18,7 @@ export type Policy = { "capacity": number, "policy": "lru" | "fifo" | "lfu" | "n
 export type Preparation = { "key": string, "resource": string }
 export type Problem = { "action": string, "code": string, "id": string, "message": string, "severity": string }
 export type Progress = { "ahead": number, "completed": number, "failures": number, "pairs": number, "run_id": string, "sha256": string, "status": string, "study": Study }
+export type ReportRequest = { "against"?: string | null, "details"?: boolean, "format": "html" | "md" | "json" | "pdf" | "zip", "run": string }
 export type Resource = { "compatible": Array<string>, "config"?: Policy | null, "id": string, "kind": "models" | "datasets" | "policies" | "indices", "revision"?: string, "size"?: number | null, "state"?: "installed" | "missing" | "builtin" | "registered" }
 export type RunPage = { "items": Array<Status>, "next": number | null }
 export type Session = { "expires_s": number, "schema_version": number }
@@ -79,7 +83,11 @@ export const api = {
   register(body: Policy) { return request<Resource>("POST", `/api/v1/policies`, body) },
   remove(id: string) { return request<Record<string, string>>("DELETE", `/api/v1/policies/${encodeURIComponent(id)}`, undefined) },
   prepare(body: Preparation) { return request<Record<string, string>>("POST", `/api/v1/prepare`, body) },
+  report_download(body: ReportRequest) { return request<Record<string, string>>("POST", `/api/v1/reports/download`, body) },
+  verify_upload(body: BundleUpload) { return request<Record<string, unknown>>("POST", `/api/v1/reports/verify`, body) },
   resource(kind: string, id: string) { return request<Resource>("GET", `/api/v1/resources/${encodeURIComponent(kind)}/${encodeURIComponent(id)}`, undefined) },
+  blind_forms(key: string) { return request<Array<Record<string, string>>>("GET", `/api/v1/reviews/${encodeURIComponent(key)}`, undefined) },
+  submit_grades(key: string, body: Ballot) { return request<Record<string, boolean>>("POST", `/api/v1/reviews/${encodeURIComponent(key)}`, body) },
   runs(query: { state?: string | null, operation?: string | null, before?: number | null, limit?: number } = {}) { return request<RunPage>("GET", `/api/v1/runs`, undefined, query) },
   submit(body: Submission) { return request<Created>("POST", `/api/v1/runs`, body) },
   detail(run: string) { return request<Status>("GET", `/api/v1/runs/${encodeURIComponent(run)}`, undefined) },
