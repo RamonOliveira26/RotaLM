@@ -69,6 +69,13 @@ class Study(BaseModel):
         ):
             raise ValueError("Vazamento de família")
         if self.stage == "confirmation":
+            from rotalm.data.tasks import DEVELOPMENT
+
+            if any(
+                case in DEVELOPMENT or case.rsplit("-", 1)[0] in DEVELOPMENT
+                for case in (*self.cases, *self.families, *self.reserved)
+            ):
+                raise ValueError("Exemplo de desenvolvimento em confirmação")
             if not selected <= sets[2] or not sets[1] or s.mode == "simulation":
                 raise ValueError("Confirmação incompatível")
         elif self.stage == "validation":

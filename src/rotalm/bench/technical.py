@@ -21,7 +21,7 @@ from rotalm.runtime.native import Native
 from rotalm.runtime.trace import Route, observe
 from rotalm.runtime.sparse_execution import SparseDispatcher
 from rotalm.policy.context import Encoder
-from rotalm.policy.context_gate import Gate
+from rotalm.policy.context_gate import Gate, FrozenTable
 from rotalm.policy.least_stale import compare_groups
 
 Row = dict[str, Any]
@@ -50,13 +50,17 @@ def cell(
     forced: bool = False,
     tau: float = 0.5,
     length: int = 3,
+    table: FrozenTable | None = None,
+    quality: bool = False,
 ) -> Row:
     text = EXAMPLES[case]
     ids = tokens(text, mini)
     rows: list[Route] = []
     slots = 2 if mini else 8
     native = mode == "native"
-    select = mode == "mass"
+    select = mode in ("mass", "conditional")
+    if mode == "conditional" and not table:
+        raise ValueError("Tabela de calibração obrigatória")
     engine: Any = Native(miniature=mini, eos=()) if native else paged(root, mini, slots)
     start = now()
     try:
@@ -74,15 +78,21 @@ def cell(
                     top_k=2 if mini else 8,
                     capacity=slots,
                     experimental=True,
-                    execution="mass",
+                    execution="conditional" if mode == "conditional" else "mass",
                     tau=tau,
                 )
                 d = engine.dispatch
                 engine.dispatch = SparseDispatcher(
-                    d, cfg, Gate(d.revision), "+".join(signal.labels), signal.confidence
+                    d,
+                    cfg,
+                    Gate(d.revision, table),
+                    "+".join(signal.labels),
+                    signal.confidence,
                 )
                 engine.capabilities = Capabilities(True, True, True, True)
             engine.dispatch.control = ctl
+        if quality and not forced:
+            engine.eos = None
         engine.open()
         if warm:
             list(
@@ -133,6 +143,18 @@ def cell(
             peak_bytes=getattr(memory, "peak_wset", None),
             rss=memory.rss,
         )
+        if quality and not forced and not mini:
+            from rotalm.data.tasks import tasks, grade
+            from rotalm.model.tokenize import local_tokenizer
+
+            identifier = {"email-pt": "writing-00-a", "python-pt": "mixed-00-a"}[case]
+            answer = local_tokenizer().decode(out, skip_special_tokens=True)
+            score = grade(next(t for t in tasks() if t.id == identifier), answer)
+            result.update(
+                quality=score.value,
+                human_required=score.review,
+                format_ok=score.format_ok,
+            )
         if native and route:
             result["literature"] = compare_groups(
                 route, [slots, slots * (2 if mini else 24)]

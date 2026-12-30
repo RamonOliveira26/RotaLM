@@ -162,3 +162,29 @@ def grade(task: Task, text: str) -> Score:
         valid = limit is None or len(raw.split()) <= limit
         checks = tuple(normalize(k) in normalize(raw) for k in task.key)
     return Score(100 * sum(checks) / len(checks) if valid else 0.0, valid, checks, code)
+
+
+# Não alterar retroativamente partições salvas. Excluir famílias expostas.
+DEVELOPMENT = frozenset(
+    {
+        "email-pt",
+        "python-pt",
+        "misto-pt",
+        "python-var",
+        "ambiguo-pt",
+        "writing-00",
+        "mixed-00",
+        "summary-00",
+        "python-00",
+        "math-00",
+        "json-00",
+    }
+)
+
+
+def eligible(seed: int = 17) -> frozenset[str]:
+    return frozenset(
+        key
+        for key in partition(seed).ids("test")
+        if key.rsplit("-", 1)[0] not in DEVELOPMENT
+    )
