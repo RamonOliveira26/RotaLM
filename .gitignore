@@ -50,3 +50,6 @@ secrets*
 credentials*
 RotaLM_Prompts_Codex.md
 /etapas/
+
+/web/playwright-report/
+/web/test-results/

@@ -242,6 +242,13 @@ def create_app(
     from rotalm.api.analysis import mount as mount_analysis
 
     mount_analysis(app, PREFIX)
+    from fastapi.staticfiles import StaticFiles
+
+    assets = Path(__file__).parent / "static"
+    if not assets.is_dir():
+        assets = Path(__file__).resolve().parents[3] / "web" / "dist"
+    if (assets / "index.html").is_file():
+        app.mount("/", StaticFiles(directory=assets, html=True), name="web")
     return app
 
 
