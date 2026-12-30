@@ -61,7 +61,16 @@ def main(argv: Sequence[str] | None = None) -> int:
             sub.add_argument("--layers", type=int, required=True)
             sub.add_argument("--experts", type=int, required=True)
             sub.add_argument("--unweighted", action="store_true")
+    bench = commands.add_parser("bench", help="Campanhas locais")
+    studies = bench.add_subparsers(dest="study", required=True)
+    plan = studies.add_parser("plan", help="Prévia do protocolo")
+    plan.add_argument("--config", required=True)
     args = parser.parse_args(argv)
+    if args.command == "bench":
+        from pathlib import Path
+        from rotalm.bench.protocol import preview as preview_plan
+
+        return preview_plan(Path(args.config))
     if args.command in ("demo", "replay", "inspect", "import-trace"):
         from .replay import replay
 
