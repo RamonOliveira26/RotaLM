@@ -10,3 +10,9 @@ Use Python 3.12 e uma pasta dedicada. O [inventário](docs/arquitetura/inventari
 
 Uma máquina, um operador. Guarde pesos e estado fora do pacote. Use apenas entradas sintéticas ou públicas documentadas nos testes. Desative por padrão a retenção de texto pessoal. Não envie prompts para serviços externos nem execute código produzido pelo modelo. Revise o conteúdo de cada exportação e os arquivos preparados para commit. Exclusão de registros locais deve ser explícita e auditável. O Git recebe código, documentação e exemplos públicos revisados.
 Consulte o [desenho experimental](docs/pesquisa/escopo.md) e a [matriz de aceite](docs/pesquisa/matriz.md).
+
+## Instalação do código-fonte
+
+Em Windows x64 use `./scripts/bootstrap.ps1 dev`. Em Linux x86-64 use `bash scripts/bootstrap.sh dev`. Se necessário defina ROTALM_PYTHON com o caminho completo do Python 3.12 com pip. A primeira execução requer rede. O bootstrap instala uv localmente e usa uv.lock com hashes do PyPI e índices explícitos do PyTorch CPU e cu128. Para repetir sem rede com o cache preenchido, defina UV_OFFLINE=1.
+
+Ative o ambiente com `.venv\Scripts\Activate.ps1` ou `source .venv/bin/activate`. A partir da raiz use `python -m rotalm --help`, `rotalm --version` e `python -m pytest -q`. Para outros perfis substitua dev por basic, cpu ou cuda. Cada um usa .venv seguido de hífen e do nome do perfil. Execute cada sistema em checkout próprio.
