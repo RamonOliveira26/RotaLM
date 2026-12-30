@@ -22,3 +22,5 @@ Ative o ambiente com `.venv\Scripts\Activate.ps1` ou `source .venv/bin/activate`
 Rode `python scripts/check.py quick` para formato, lint, tipos e testes offline ou `python scripts/check.py block` para incluir casos lentos. Use `python -m pytest -rs --with-model --with-cuda --with-ui --with-slow` com recursos adicionais disponíveis. CI manual pelo proprietário com resumo de estados retido por três dias.
 
 Use `python -m rotalm doctor --json` para conferir o equipamento e consulte os [pressupostos da estimativa](docs/arquitetura/diagnostico.md).
+
+O [guia de preparação](docs/arquitetura/preparacao.md) descreve a instalação opcional dos pesos e a validação offline. Para manter o estado no checkout privado use `$env:ROTALM_STATE="$PWD\.local\state"` no PowerShell ou `export ROTALM_STATE="$PWD/.local/state"` em Bash.
