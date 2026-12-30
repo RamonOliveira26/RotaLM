@@ -40,6 +40,7 @@ class Pool:
         self.entries: OrderedDict[Key, Entry] = OrderedDict()
         self.lock = Condition()
         self.temp: dict[int, int] = {}
+        self.allocate: Callable[[int], bytearray] = bytearray
         self.peak = 0
         self.copies = 0
         self.pinned: set[Key] = set()
@@ -141,7 +142,7 @@ class Pool:
                 self.entries.move_to_end(key)
         if new:
             try:
-                entry.buffer = bytearray(entry.charge)
+                entry.buffer = self.allocate(entry.charge)
                 load(
                     memoryview(entry.buffer)[:size],
                     memoryview(bytearray(self.round(staging)))[:staging],
