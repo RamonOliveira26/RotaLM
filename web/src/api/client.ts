@@ -13,6 +13,7 @@ export type Pairing = { "code": string }
 export type Policy = { "capacity": number, "policy": "lru" | "fifo" | "lfu" | "none" | "random", "schema_version": 1 }
 export type Preparation = { "key": string, "resource": string }
 export type Problem = { "action": string, "code": string, "id": string, "message": string, "severity": string }
+export type Progress = { "ahead": number, "completed": number, "failures": number, "pairs": number, "run_id": string, "sha256": string, "status": string, "study": Study }
 export type Resource = { "compatible": Array<string>, "config"?: Policy | null, "id": string, "kind": "models" | "datasets" | "policies" | "indices", "revision"?: string, "size"?: number | null, "state"?: "installed" | "missing" | "builtin" | "registered" }
 export type RunPage = { "items": Array<Status>, "next": number | null }
 export type Session = { "expires_s": number, "schema_version": number }
@@ -60,6 +61,7 @@ export const api = {
   launch(body: Confirmation) { return request<Created>("POST", `/api/v1/campaigns`, body) },
   plan(body: Study) { return request<Record<string, unknown>>("POST", `/api/v1/campaigns/plan`, body) },
   effects(run: string) { return request<Array<Effects>>("GET", `/api/v1/campaigns/${encodeURIComponent(run)}/effects`, undefined) },
+  campaign_progress(run: string) { return request<Progress>("GET", `/api/v1/campaigns/${encodeURIComponent(run)}/progress`, undefined) },
   capabilities() { return request<Capabilities>("GET", `/api/v1/capabilities`, undefined) },
   comparison(body: Pair) { return request<Comparison>("POST", `/api/v1/comparisons`, body) },
   list_datasets(query: { after?: string, limit?: number } = {}) { return request<rotalm__core__resources__Page>("GET", `/api/v1/datasets`, undefined, query) },

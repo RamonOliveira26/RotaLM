@@ -480,6 +480,53 @@
         ],
         "type": "object"
       },
+      "Progress": {
+        "properties": {
+          "ahead": {
+            "title": "Ahead",
+            "type": "integer"
+          },
+          "completed": {
+            "title": "Completed",
+            "type": "integer"
+          },
+          "failures": {
+            "title": "Failures",
+            "type": "integer"
+          },
+          "pairs": {
+            "title": "Pairs",
+            "type": "integer"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "study": {
+            "$ref": "#/components/schemas/Study"
+          }
+        },
+        "required": [
+          "run_id",
+          "study",
+          "sha256",
+          "status",
+          "pairs",
+          "completed",
+          "failures",
+          "ahead"
+        ],
+        "title": "Progress",
+        "type": "object"
+      },
       "Resource": {
         "properties": {
           "compatible": {
@@ -1645,6 +1692,67 @@
           }
         ],
         "summary": "Effects"
+      }
+    },
+    "/api/v1/campaigns/{run}/progress": {
+      "get": {
+        "operationId": "campaign_progress",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run",
+            "required": true,
+            "schema": {
+              "title": "Run",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Progress"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "413": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "local": []
+          }
+        ],
+        "summary": "Campaign Progress"
       }
     },
     "/api/v1/capabilities": {

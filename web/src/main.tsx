@@ -1,3 +1,4 @@
+import { Studies } from "./features/studies/Studies";
 import { Compare } from "./features/compare/Compare";
 import { Inspector } from "./features/routes/Inspector";
 import { Lab } from "./features/lab/Lab";
@@ -309,6 +310,8 @@ function Screen({ caps }: { caps: Capabilities }) {
               <Inspector mode={changeMode} />
             ) : key === "comparacoes" ? (
               <Compare mode={changeMode} />
+            ) : key === "experimentos" ? (
+              <Studies mode={changeMode} />
             ) : key === "laboratorio" ? (
               <Lab caps={caps} mode={changeMode} />
             ) : key === "inicio" || key === "recursos" ? (

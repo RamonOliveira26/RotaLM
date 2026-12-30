@@ -1,5 +1,6 @@
 """Submissão idempotente, planos e ciclo de vida."""
 
+from rotalm.core.progress import Progress, progress
 from typing import Any, Literal
 from fastapi import FastAPI, Response, Query
 from pydantic import BaseModel, ConfigDict, Field
@@ -282,6 +283,10 @@ def mount(app: FastAPI, prefix: str) -> None:
         return created(
             response, queue.submit(op, args, request.key, previous=run, config=config)
         )
+
+    @app.get(prefix + "/campaigns/{run}/progress")
+    def campaign_progress(run: str) -> Progress:
+        return progress(queue.db, run)
 
     @app.post(prefix + "/campaigns/plan")
     def plan(study: Study) -> dict[str, Any]:

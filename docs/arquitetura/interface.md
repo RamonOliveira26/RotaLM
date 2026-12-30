@@ -23,3 +23,9 @@ Abra Inspecionar rotas ao concluir um trabalho. A página exibe até 96 registro
 Selecione duas execuções ou execute um novo par em sequência. A primeira condição usa LRU. A simulação permite trocar a política de residência. A miniatura e os exemplos públicos usam antecipação contextual no tratamento. Para rever respostas, habilite a retenção na aba antes de gerar no laboratório. Custos ausentes ficam sem valor. O pico do processo é o máximo de memória residente informado no Windows. O tempo simultâneo de leitura e cálculo faz parte da duração observada.
 
 Use Inverter para trocar a referência do percentual. Um par avulso é descritivo. Para campanhas concluídas a estimativa por família e o intervalo, quando calculável, vêm da auditoria pareada. Mantenha separados os estratos frio e aquecido.
+
+## Experimentos
+
+Escolha a origem e uma ou duas famílias públicas. A janela usa antecipação de um passo, com duas condições sequenciais e cache frio ou aquecido. Para mudar essa dimensão do estudo use controles de pesquisa fora do piloto. Os limites são validados pelo servidor. Confirme somente depois de conferir a grade e o hash. As estimativas opcionais multiplicam os valores informados pelo número de execuções.
+
+A fila mostra a quantidade à frente no instante consultado. Cada par exige A e B válidos. Duplicar copia a configuração para uma nova prévia e desmarca a seleção experimental. Cancelar preserva os pares já registrados. O conjunto reservado não é uma opção do piloto.
