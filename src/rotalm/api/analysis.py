@@ -1,3 +1,4 @@
+from rotalm.core.effects import strata, Effects
 from rotalm.core.windows import Window, inspect_window, Event
 from typing import Literal
 from fastapi import FastAPI, Query, Response
@@ -87,3 +88,7 @@ def mount(app: FastAPI, prefix: str) -> None:
         limit: int = Query(96, ge=1, le=192),
     ) -> Window:
         return inspect_window(routes(db, run), layer, phase, event, offset, limit)
+
+    @app.get(prefix + "/campaigns/{run}/effects")
+    def effects(run: str) -> list[Effects]:
+        return strata(db, run)

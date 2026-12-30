@@ -105,6 +105,11 @@ def enrich(
         rows.append(details)
     return rows, dict(
         read_bytes=engine.store.stats.logical_bytes,
+        wait_ns=ctrl.wait_ns if isinstance(ctrl, Contextual) else None,
+        copy_ns=sum(t.end - t.start for t in ctrl.log if t.end)
+        if isinstance(ctrl, Contextual)
+        else None,
+        overlap_ns=ctrl.overlap_ns() if isinstance(ctrl, Contextual) else None,
         loads=sum(a.loads for a in ctrl.events),
         hits=sum(len(a.hits) for a in ctrl.events),
         demands=sum(len(a.hits) + len(a.misses) for a in ctrl.events),

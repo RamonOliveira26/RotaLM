@@ -26,6 +26,7 @@ FIELDS = (
     "hardware",
     "campaign",
     "sha256",
+    "stop",
 )
 METRICS = (
     "hits",
@@ -46,6 +47,9 @@ METRICS = (
     "executed_pairs",
     "engine_ttft_ns",
     "decision_ns",
+    "copy_ns",
+    "overlap_ns",
+    "wait_ns",
 )
 ROUTE_FIELDS = (
     "phase",
@@ -242,7 +246,12 @@ def compare(a: Summary, b: Summary, exploratory: bool = False) -> Comparison:
     if not x or not y or (x != y and "native" in (x, y)):
         issues.append("policy")
     if a.parameters["mode"] != "simulation" and any(
-        a.parameters[k] is None for k in ("hardware", "phase", "example")
+        a.parameters[k] is None
+        for k in (
+            ("hardware", "phase")
+            if a.parameters["profile"] == "mini"
+            else ("hardware", "phase", "example")
+        )
     ):
         issues.append("protocol")
     if a.run_id == b.run_id:

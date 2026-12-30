@@ -733,3 +733,23 @@ button[aria-pressed="true"] {
   );
   color: #103566;
 }
+
+.costs {
+  max-height: 650px;
+}
+.costs th,
+.costs td {
+  text-align: right;
+}
+.costs th:first-child {
+  text-align: left;
+}
+.costs td {
+  font-family: var(--mono);
+  font-size: 0.86rem;
+}
+article svg {
+  max-width: 540px;
+  display: block;
+  width: 100%;
+}

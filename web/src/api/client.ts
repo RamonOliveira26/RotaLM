@@ -4,6 +4,7 @@ export type Capabilities = { "capabilities": Record<string, unknown>, "examples"
 export type Comparison = { "causal": boolean, "differences": Record<string, Record<string, number | null>>, "incompatible": Array<string>, "left": Summary, "right": Summary }
 export type Confirmation = { "key": string, "sha256": string, "study": Study }
 export type Created = { "location": string, "run_id": string }
+export type Effects = { "cache": string, "failures": number, "families": number, "gain": number | null, "interval": Array<number> | null, "pairs": number, "primary": string, "reason": string, "source": string }
 export type Export = { "parameters"?: boolean, "run_id": string }
 export type Key = { "key": string }
 export type LabRequest = { "capacity"?: number | null, "consent"?: boolean, "example"?: string | null, "key": string, "max_new_tokens"?: number, "policy"?: "native" | "lru" | "contextual", "resource"?: "mini" | "granite-cpu", "tau"?: number, "text"?: string | null, "trace"?: boolean }
@@ -58,6 +59,7 @@ export const api = {
   artifact(key: string) { return request<unknown>("GET", `/api/v1/artifacts/${encodeURIComponent(key)}`, undefined) },
   launch(body: Confirmation) { return request<Created>("POST", `/api/v1/campaigns`, body) },
   plan(body: Study) { return request<Record<string, unknown>>("POST", `/api/v1/campaigns/plan`, body) },
+  effects(run: string) { return request<Array<Effects>>("GET", `/api/v1/campaigns/${encodeURIComponent(run)}/effects`, undefined) },
   capabilities() { return request<Capabilities>("GET", `/api/v1/capabilities`, undefined) },
   comparison(body: Pair) { return request<Comparison>("POST", `/api/v1/comparisons`, body) },
   list_datasets(query: { after?: string, limit?: number } = {}) { return request<rotalm__core__resources__Page>("GET", `/api/v1/datasets`, undefined, query) },

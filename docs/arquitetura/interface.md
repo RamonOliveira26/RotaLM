@@ -17,3 +17,9 @@ A aba pode guardar voluntariamente entrada e resposta no sessionStorage do naveg
 ## Rotas
 
 Abra Inspecionar rotas ao concluir um trabalho. A página exibe até 96 registros e virtualiza as camadas. A janela agrupa posições na página e o clique avança entre registros do grupo. O total filtrado inclui todas as páginas. Um mesmo ID de transferência conta uma vez. Troque a camada, a fase ou o tipo de evento para restringir a consulta. Uma contagem ausente não equivale a zero. O número do pedido é ordinal e o inspetor não devolve texto.
+
+## Comparações
+
+Selecione duas execuções ou execute um novo par em sequência. A primeira condição usa LRU. A simulação permite trocar a política de residência. A miniatura e os exemplos públicos usam antecipação contextual no tratamento. Para rever respostas, habilite a retenção na aba antes de gerar no laboratório. Custos ausentes ficam sem valor. O pico do processo é o máximo de memória residente informado no Windows. O tempo simultâneo de leitura e cálculo faz parte da duração observada.
+
+Use Inverter para trocar a referência do percentual. Um par avulso é descritivo. Para campanhas concluídas a estimativa por família e o intervalo, quando calculável, vêm da auditoria pareada. Mantenha separados os estratos frio e aquecido.

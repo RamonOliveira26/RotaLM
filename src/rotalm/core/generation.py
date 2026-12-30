@@ -1,3 +1,6 @@
+import platform
+import os
+import psutil
 from tempfile import TemporaryDirectory
 from time import monotonic_ns
 from itertools import batched
@@ -8,7 +11,7 @@ from importlib.metadata import version
 from typing import Any
 
 from rotalm.core.errors import DomainError
-from rotalm.core.identity import canonical
+from rotalm.core.identity import canonical, fingerprint
 from rotalm.model.backend import GenerationRequest
 from rotalm.model.miniature import INPUT
 from rotalm.model.registry import REVISION, state_root
@@ -164,6 +167,17 @@ def generate(
                 )
         report = {
             **details,
+            "hardware": fingerprint(
+                [
+                    platform.system(),
+                    platform.processor(),
+                    os.cpu_count(),
+                    getattr(
+                        getattr(engine, "torch", None), "get_num_threads", lambda: None
+                    )(),
+                ]
+            ),
+            "peak_bytes": getattr(psutil.Process().memory_info(), "peak_wset", None),
             "capacity": args.capacity,
             "tau": args.tau,
             "execution": "mass" if args.tau < 1 else "full",
