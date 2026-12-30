@@ -2,13 +2,24 @@
 
 import os
 from pathlib import Path
+import sqlite3
+from contextlib import closing
 import socket
 import sys
 import subprocess
 
 
 def launch(home: Path, args: list[str]) -> int:
-    version = (home / "current").read_text().strip()
+    with closing(sqlite3.connect(home / "gate.sqlite", timeout=0)) as gate:
+        gate.execute("BEGIN")
+        gate.execute("SELECT count(*) FROM sqlite_master").fetchone()
+        return run(home, args)
+
+
+def run(home: Path, args: list[str]) -> int:
+    version, state = ((home / "current").read_text().splitlines() + ["data"])[:2]
+    if not state or Path(state).name != state or state in {".", ".."}:
+        raise SystemExit("Estado inválido")
     if not version or Path(version).name != version or version in {".", ".."}:
         raise SystemExit("Versão inválida")
     folder = home / "versions" / version
@@ -17,7 +28,7 @@ def launch(home: Path, args: list[str]) -> int:
         raise SystemExit("Instalação incompleta")
     env = dict(
         os.environ,
-        ROTALM_STATE=str(home / "data"),
+        ROTALM_STATE=str(home / state),
         HF_HUB_OFFLINE="1",
         HF_HUB_DISABLE_TELEMETRY="1",
         PYTHONUTF8="1",
@@ -29,8 +40,6 @@ def launch(home: Path, args: list[str]) -> int:
         print("Encerre com Ctrl+C e aguarde o fechamento dos workers.", flush=True)
         args = ["serve", "--port", str(port)]
     cmd = [str(py), "-I", "-m", "rotalm", *args]
-    if os.name != "nt":
-        os.execve(str(py), cmd, env)
     process = subprocess.Popen(cmd, env=env)
     while True:
         try:

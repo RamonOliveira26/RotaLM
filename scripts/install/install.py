@@ -103,7 +103,7 @@ def install(kit: Path, home: Path, profile: str) -> Path:
             f.write(key)
     print("Versão testada", key)
     print("Ambiente", folder)
-    if active.read_text() != key:
+    if active.read_text().splitlines()[0] != key:
         print("Versão anterior preservada. Use a manutenção para ativar.")
     return folder
 

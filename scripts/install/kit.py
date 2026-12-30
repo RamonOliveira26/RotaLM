@@ -117,6 +117,7 @@ def build(out: Path, profile: str, cache: Path | None) -> None:
         )
     for name in ("install.py", "launch.py", "install.ps1", "install.sh"):
         shutil.copyfile(ROOT / "scripts/install" / name, out / name)
+    shutil.copyfile(ROOT / "scripts/maintenance/manage.py", out / "manage.py")
     files = {
         p.relative_to(out).as_posix(): digest(p)
         for p in sorted(out.rglob("*"))

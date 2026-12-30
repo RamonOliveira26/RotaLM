@@ -229,6 +229,7 @@ class Catalog:
             if copy.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
                 raise DomainError("INTEGRITY")
             copy.execute("UPDATE trash SET purged=1")
+            copy.commit()
             for run, key in copy.execute(
                 "SELECT run_id,id FROM artifacts WHERE id NOT IN (SELECT id FROM trash)"
             ):
