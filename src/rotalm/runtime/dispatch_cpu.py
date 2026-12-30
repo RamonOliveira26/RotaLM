@@ -6,6 +6,7 @@ from typing import Any
 
 import numpy as np
 from rotalm.core.errors import DomainError
+from rotalm.runtime.residency import Residency
 from rotalm.runtime.pool import Key, Pool
 from rotalm.runtime.weight_store import WeightStore
 from rotalm.runtime.packing import Block
@@ -21,7 +22,10 @@ class Work:
 
 
 class Dispatcher:
-    def __init__(self, store: WeightStore, pool: Pool):
+    def __init__(
+        self, store: WeightStore, pool: Pool, control: Residency | None = None
+    ):
+        self.control = control or Residency()
         self.store = store
         self.pool = pool
         self.blocks: dict[tuple[int, int], dict[str, Block]] = {}
@@ -99,10 +103,18 @@ class Dispatcher:
         sequence = ids.flatten()
         sorted_ids, order = sequence.sort()
         batch = order // ids.shape[1]
-        return self.grouped(layer, x, sorted_ids, batch, weights.flatten()[order])
+        return self.grouped(
+            layer, x, sorted_ids, batch, weights.flatten()[order], sequence.tolist()
+        )
 
     def grouped(
-        self, layer: int, x: Any, sorted_ids: Any, batch: Any, gates: Any
+        self,
+        layer: int,
+        x: Any,
+        sorted_ids: Any,
+        batch: Any,
+        gates: Any,
+        requested: list[int],
     ) -> Any:
         torch = import_module("torch")
         with torch.inference_mode():
@@ -110,26 +122,40 @@ class Dispatcher:
             result = torch.zeros_like(flat)
             before = self.store.stats.logical_bytes
             groups, counts = torch.unique_consecutive(sorted_ids, return_counts=True)
-            start = 0
-            for j, n in zip(groups.tolist(), counts.tolist(), strict=True):
-                stop = start + n
-                indices = batch[start:stop]
-                key, size, stage = self.spec(layer, j)
-
-                def load(dst: memoryview, scratch: memoryview) -> None:
-                    self.loader(key, dst, scratch)
-
-                with self.pool.acquire(key, size, load, staging=stage) as buffer:
-                    projected = self.project(key, buffer, flat[indices])
-                    result.index_add_(0, indices, projected * gates[start:stop, None])
-                start = stop
+            with self.control.batch(self, layer, requested):
+                self._apply(layer, flat, result, batch, gates, groups, counts)
             self.work.append(
                 Work(
                     layer,
-                    start,
+                    len(requested),
                     tuple(groups.tolist()),
                     result.numel() * result.element_size(),
                     self.store.stats.logical_bytes - before,
                 )
             )
             return result.view_as(x)
+
+    def _apply(
+        self,
+        layer: int,
+        flat: Any,
+        result: Any,
+        batch: Any,
+        gates: Any,
+        groups: Any,
+        counts: Any,
+    ) -> None:
+        start = 0
+        for j, n in zip(groups.tolist(), counts.tolist(), strict=True):
+            stop = start + n
+            indices = batch[start:stop]
+            key, size, stage = self.spec(layer, j)
+
+            def load(dst: memoryview, scratch: memoryview) -> None:
+                self.loader(key, dst, scratch)
+
+            with self.pool.acquire(key, size, load, staging=stage) as buffer:
+                projected = self.project(key, buffer, flat[indices])
+                result.index_add_(0, indices, projected * gates[start:stop, None])
+            self.control.release(self.pool, key)
+            start = stop

@@ -12,6 +12,7 @@ from rotalm.model.backend import Capabilities
 from rotalm.model.granite import compatible
 from rotalm.model.registry import REVISION, state_root, verify
 from rotalm.runtime.native import Native
+from rotalm.runtime.residency import Residency
 from rotalm.runtime.pool import Pool
 from rotalm.runtime.packing import Pack
 from rotalm.runtime.weight_store import WeightStore
@@ -21,10 +22,12 @@ from rotalm.runtime.dispatch_cpu import Dispatcher
 def _forward(module: Any, hidden: Any) -> tuple[Any, Any]:
     torch = import_module("torch")
     flat = hidden.reshape(-1, hidden.shape[-1])
-    _, positions, gates, counts, logits = module.router(flat)
+    order, positions, gates, counts, logits = module.router(flat)
     ids = torch.repeat_interleave(torch.arange(len(counts)), torch.tensor(counts))
+    requested = torch.empty_like(ids)
+    requested[order] = ids
     return module.dispatcher.grouped(
-        module.layer_index, hidden, ids, positions, gates
+        module.layer_index, hidden, ids, positions, gates, requested.tolist()
     ), logits
 
 
@@ -68,12 +71,13 @@ class Paged(Native):
         pool: Pool,
         *,
         miniature: bool = False,
+        control: Residency | None = None,
         **kwargs: Any,
     ):
         super().__init__(miniature=miniature, **kwargs)
         self.source = source
         self.store = WeightStore(pack)
-        self.dispatch = Dispatcher(self.store, pool)
+        self.dispatch = Dispatcher(self.store, pool, control)
         self.pool = pool
 
     def open(self) -> None:
@@ -137,6 +141,7 @@ class Paged(Native):
                 del value, param
         model.tie_weights()
         inventory(model)
+        self.dispatch.control.prepare(self.dispatch)
         self.model = model.eval()
         if self.eos is None:
             value = cfg.eos_token_id
