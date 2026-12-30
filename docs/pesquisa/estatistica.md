@@ -1,0 +1,5 @@
+# Estatística por família
+
+Chame analyze por estrato de cache, protocolo e hipótese. Forneça uma linha Pair por repetição planejada, inclusive com campos nulos quando incompleta. A diferença é tratamento menos controle. O ganho percentual usa o controle no denominador. O fator de aceleração divide controle pelo tratamento. Denominadores nulos deixam o indicador indisponível. Qualidade entra como diferença em pontos na escala 0–100.
+
+Tire primeiro as médias das repetições por prompt. Calcule os contrastes nesses valores. Dê peso igual aos prompts de uma família e depois às famílias. p50 e p95 interpolam linearmente entre famílias. O bootstrap reamostra os mesmos índices de família para cada métrica, com reposição e semente explícita. O intervalo percentil bilateral usa 95% com ajuste Bonferroni pelo número de comparações. Os padrões são 10 mil reamostragens e cinco famílias mínimas para descrever o intervalo. O mínimo operacional não demonstra poder estatístico. Pares incompletos ou poucas famílias permitem somente descrição sem intervalo inferencial.
