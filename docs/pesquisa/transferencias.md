@@ -1,0 +1,5 @@
+# Contabilidade por transferência
+
+Use um Ledger por execução e domínio de tempo. start reserva o débito de uma transferência, com chave de especialista e direção. Vincule decisões por ID e atribua o custo da busca uma vez por plano. complete exige confirmação de disponibilidade. Chame access por consumidor, informando os instantes de demanda e uso efetivo. retire encerra uma reserva. finish também retira as ainda residentes e cancela as pendentes.
+
+Uma transferência concluída entra uma vez no volume direcional. file_host mede bytes lógicos da origem. Não representa tráfego físico do SSD. Cancelamentos antes da confirmação têm volume concluído desconhecido e ficam fora dessa soma. A espera bloqueada é a união de intervalos até disponibilidade. A precisão divide pré-cargas utilizadas por concluídas. Cobertura conta acessos servidos por pré-carga inclusive atrasada. Acerto imediato requer disponibilidade no instante do pedido. Denominadores vazios ficam nulos. Use simulated para o replay e mantenha suas estimativas separadas.
