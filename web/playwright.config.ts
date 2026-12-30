@@ -2,8 +2,8 @@ import { defineConfig } from "@playwright/test";
 export default defineConfig({
   testDir: "./tests",
   workers: 1,
-  timeout: 120000,
-  expect: { timeout: 25000 },
+  timeout: 240000,
+  expect: { timeout: 55000 },
   use: {
     browserName: "chromium",
     channel:

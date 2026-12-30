@@ -817,3 +817,12 @@ progress {
   border: 1px solid #81988f;
   border-radius: 0.5rem;
 }
+
+.inventory a {
+  display: inline-block;
+}
+@media (max-width: 420px) {
+  .history-filters label:first-child {
+    grid-column: 1/-1;
+  }
+}

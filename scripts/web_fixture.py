@@ -4,6 +4,7 @@ from tempfile import TemporaryDirectory
 from pathlib import Path
 from threading import Thread
 import json
+import os
 import socket
 import time
 import psutil
@@ -13,6 +14,11 @@ from rotalm.api.app import create_app
 
 def main() -> None:
     with TemporaryDirectory() as folder, socket.socket() as sock:
+        if snapshot := os.getenv("ROTALM_WEB_GRANITE"):
+            from rotalm.model.registry import prepare
+
+            prepare(Path(folder) / "models", Path(snapshot))
+            os.environ["ROTALM_STATE"] = folder
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
         app = create_app(Path(folder), port=port, rate=600)

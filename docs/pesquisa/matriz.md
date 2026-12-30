@@ -11,6 +11,6 @@
 | R07 | Seleção efetiva de matrizes | 056 | Contar pares suprimidos e verificar τ igual a um | Windows · RLM-052 e 056 (miniatura CPU) |
 | R08 | Medição e desenho experimental | 064 | Recalcular efeito pareado com incerteza | Windows · RLM-062–064 (simulação) |
 | R09 | Serviço local e contratos públicos | 072 | Cancelar via API e consultar tentativa | Windows · RLM-072 (loopback com worker e reinício) |
-| R10 | Interface em português | 080 | Comparar rotas e inspecionar custos no navegador | pendente |
+| R10 | Interface em português | 080 | Comparar rotas e inspecionar custos no navegador | Windows · RLM-080 (Chrome e simulação offline) |
 | R11 | Campanha e documentação científica | 088 | Auditar pares e resultados negativos | pendente |
 | R12 | Distribuição e lançamento local | 096 | Instalar, verificar e restaurar pacote | pendente |

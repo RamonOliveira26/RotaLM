@@ -174,8 +174,9 @@ export function HistoryView({ mode }: { mode: (s: string) => void }) {
       {visible.map((r) => (
         <details key={r.id}>
           <summary>
-            {name(r.source)} · {r.model} · {r.policy} · {name(r.state)} ·{" "}
-            {r.created.slice(0, 16)}
+            {name(r.source)} ·{" "}
+            {r.config.sha256 ? "Campanha" : r.model + " · " + r.policy} ·{" "}
+            {name(r.state)} · {r.created.slice(0, 16)}
           </summary>
           <code>{r.id}</code>
           <p>{r.block || "Reprodução depende dos recursos locais."}</p>
@@ -194,17 +195,20 @@ export function HistoryView({ mode }: { mode: (s: string) => void }) {
                 Comparar resultados
               </a>
             )}
-            {r.state === "succeeded" && (
-              <a
-                href={
-                  ["mini", "granite-cpu"].includes(r.model)
-                    ? "#laboratorio?id=" + r.id
-                    : "#rotas?id=" + r.id
-                }
-              >
-                Reabrir execução
-              </a>
-            )}
+            {r.state === "succeeded" &&
+              r.block !== "Resultado indisponível" && (
+                <a
+                  href={
+                    r.config.sha256
+                      ? "#experimentos?id=" + r.id
+                      : ["mini", "granite-cpu"].includes(r.model)
+                        ? "#laboratorio?id=" + r.id
+                        : "#rotas?id=" + r.id
+                  }
+                >
+                  Reabrir execução
+                </a>
+              )}
           </p>
           {r.files.map((item) => (
             <FileMenu key={item.id} run={r.id} item={item} refresh={refresh} />
