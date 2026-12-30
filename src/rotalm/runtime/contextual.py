@@ -87,6 +87,31 @@ class Contextual(Prefetch):
             self.handles.append(block.register_forward_pre_hook(hook(i + 1)))
 
     def decide(self, layer: int, point: str, text: str | None = None) -> None:
+        begin = now()
+        if self.failed:
+            self.strategy = "lru"
+        try:
+            self._decide(layer, point, text)
+        except (ValueError, KeyError, IndexError, OSError, MemoryError):
+            self.strategy = "lru"
+            self.failed += 1
+            self.decisions.append(
+                Decision(
+                    point,
+                    self.step,
+                    layer,
+                    self.trace.seq,
+                    None,
+                    self.labels,
+                    (),
+                    (),
+                    "prediction_failed",
+                    now() - begin,
+                    0,
+                )
+            )
+
+    def _decide(self, layer: int, point: str, text: str | None) -> None:
         start = now()
         phase = "prefill" if self.step == 0 else "decode"
         idx = self.indexes.get((phase, layer))
